@@ -7,6 +7,7 @@ from app.database import get_db
 from app.models import User
 from app.schemas import LoginRequest, RegisterRequest
 from app.security import create_access_token
+from app.dependencies import get_current_user
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -35,3 +36,8 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
 
     token = create_access_token(str(user.id))
     return {"access_token": token, "token_type": "bearer"}
+
+@router.get("/me")
+def me(_: None = Depends(get_current_user)):
+    """Protected route. The response body gets its own slice."""
+    return {}
