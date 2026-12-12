@@ -3,8 +3,9 @@ import pytest
 from sqlalchemy.exc import IntegrityError
 from datetime import datetime, timezone
 from decimal import Decimal
+from app.models import Booking, BookingStatus, Event, User, UserRole
 
-from app.models import Event, User, UserRole
+
 
 
 
@@ -114,3 +115,37 @@ def test_event_with_negative_seats_is_rejected(db_session):
     db_session.rollback()
 
     assert db_session.query(Event).count() == 0
+
+def test_booking_can_be_saved_with_default_status_and_booked_at(db_session):
+    user = User(email="buyer@example.com", hashed_password="hashed-value")
+    event = Event(
+        code="CONCERT-001",
+        name="Winter Concert",
+        venue="City Hall",
+        category="concert",
+        starts_at=datetime(2030, 1, 15, 18, 30, tzinfo=timezone.utc),
+        ticket_price=Decimal("1500.00"),
+        seats_available=100,
+    )
+    db_session.add_all([user, event])
+    db_session.commit()
+
+    booking = Booking(
+        user_id=user.id,
+        event_id=event.id,
+        tickets=2,
+        total_price=Decimal("3000.00"),
+    )
+    db_session.add(booking)
+    db_session.commit()
+
+    saved = db_session.query(Booking).one()
+
+    assert saved.id is not None
+    assert saved.user_id == user.id
+    assert saved.event_id == event.id
+    assert saved.tickets == 2
+    assert saved.total_price == Decimal("3000.00")
+    assert saved.status == BookingStatus.CONFIRMED
+    assert saved.booked_at is not None
+    assert saved.booked_at.tzinfo is not None
