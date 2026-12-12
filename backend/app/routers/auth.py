@@ -26,10 +26,11 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
 
 @router.post("/login")
 def login(payload: LoginRequest, db: Session = Depends(get_db)):
-    """Return a bearer token when the email and password match."""
     user = db.query(User).filter(User.email == payload.email).first()
 
-    if not bcrypt.checkpw(payload.password.encode(), user.hashed_password.encode()):
+    if user is None or not bcrypt.checkpw(
+        payload.password.encode(), user.hashed_password.encode()
+    ):
         raise HTTPException(status_code=401, detail="Invalid email or password")
 
     token = create_access_token(str(user.id))
