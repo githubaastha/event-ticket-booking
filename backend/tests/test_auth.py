@@ -1,4 +1,4 @@
-from app.models import User
+from app.models import User, UserRole
 import bcrypt
 
 
@@ -148,3 +148,20 @@ def test_admin_route_forbidden_for_regular_user(client):
     )
 
     assert response.status_code == 403
+
+
+def test_admin_route_allows_admin(client, db_session):
+    credentials = {"email": "admin@example.com", "password": "StrongPass123"}
+    client.post("/api/auth/register", json=credentials)
+
+    user = db_session.query(User).filter_by(email="admin@example.com").one()
+    user.role = UserRole.ADMIN
+    db_session.commit()
+
+    token = client.post("/api/auth/login", json=credentials).json()["access_token"]
+    response = client.get(
+        "/api/admin/ping",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 200
