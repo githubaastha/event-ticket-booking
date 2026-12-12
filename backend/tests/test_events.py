@@ -61,3 +61,19 @@ def test_regular_user_cannot_create_event(client, db_session):
 
     assert response.status_code == 403
     assert db_session.query(Event).count() == 0
+
+def test_create_event_without_token_returns_401(client, db_session):
+    payload = {
+        "code": "CONCERT-003",
+        "name": "Summer Concert",
+        "venue": "City Hall",
+        "category": "concert",
+        "starts_at": "2030-06-01T18:00:00+00:00",
+        "ticket_price": "500.00",
+        "seats_available": 100,
+    }
+
+    response = client.post("/api/events", json=payload)
+
+    assert response.status_code == 401
+    assert db_session.query(Event).count() == 0
