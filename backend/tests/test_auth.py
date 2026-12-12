@@ -45,3 +45,16 @@ def test_register_stores_bcrypt_hash_not_plain_password(client, db_session):
 
     assert saved.hashed_password != password
     assert bcrypt.checkpw(password.encode(), saved.hashed_password.encode())
+
+def test_login_returns_bearer_access_token(client):
+    credentials = {"email": "login@example.com", "password": "StrongPass123"}
+
+    registered = client.post("/api/auth/register", json=credentials)
+    assert registered.status_code == 201
+
+    response = client.post("/api/auth/login", json=credentials)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["access_token"]
+    assert body["token_type"] == "bearer"
