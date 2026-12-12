@@ -21,3 +21,12 @@ def test_register_duplicate_email_returns_409(client, db_session):
     assert second.status_code == 409
     assert "already" in second.json()["detail"].lower()
     assert db_session.query(User).filter_by(email="dup@example.com").count() == 1
+
+def test_register_invalid_email_returns_422_and_saves_no_user(client, db_session):
+    response = client.post(
+        "/api/auth/register",
+        json={"email": "not-an-email", "password": "StrongPass123"},
+    )
+
+    assert response.status_code == 422
+    assert db_session.query(User).count() == 0
