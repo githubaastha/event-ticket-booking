@@ -97,3 +97,21 @@ def test_me_with_invalid_token_returns_401(client):
     )
 
     assert response.status_code == 401
+
+def test_me_with_valid_token_returns_user_email(client):
+    credentials = {"email": "me@example.com", "password": "StrongPass123"}
+
+    registered = client.post("/api/auth/register", json=credentials)
+    assert registered.status_code == 201
+
+    login = client.post("/api/auth/login", json=credentials)
+    assert login.status_code == 200
+    token = login.json()["access_token"]
+
+    response = client.get(
+        "/api/auth/me",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 200
+    assert response.json().get("email") == "me@example.com"
