@@ -89,3 +89,11 @@ def test_me_without_authorization_header_returns_401(client):
     response = client.get("/api/auth/me")
 
     assert response.status_code == 401
+
+def test_me_with_invalid_token_returns_401(client):
+    response = client.get(
+        "/api/auth/me",
+        headers={"Authorization": "Bearer not-a-real-token"},
+    )
+
+    assert response.status_code == 401
