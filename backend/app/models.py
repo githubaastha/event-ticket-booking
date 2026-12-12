@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from sqlalchemy import DateTime, Enum, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import CheckConstraint, DateTime, Enum, Numeric, String
 
 from app.database import Base
 
@@ -17,6 +18,7 @@ class UserRole(str, enum.Enum):
 
 class User(Base):
     __tablename__ = "users"
+    
 
     id: Mapped[int] = mapped_column(primary_key=True)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
@@ -29,6 +31,10 @@ class User(Base):
 
 class Event(Base):
     __tablename__ = "events"
+
+    __table_args__ = (
+        CheckConstraint("seats_available >= 0", name="ck_events_seats_available_non_negative"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     code: Mapped[str] = mapped_column(String(50), unique=True, index=True)
