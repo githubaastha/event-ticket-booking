@@ -1,6 +1,10 @@
 from app.models import User, UserRole
 import pytest
 from sqlalchemy.exc import IntegrityError
+from datetime import datetime, timezone
+from decimal import Decimal
+
+from app.models import Event, User, UserRole
 
 
 
@@ -32,3 +36,28 @@ def test_duplicate_user_email_is_rejected(db_session):
     db_session.rollback()
 
     assert db_session.query(User).count() == 1
+
+def test_event_can_be_saved_and_read_back(db_session):
+    starts_at = datetime(2030, 1, 15, 18, 30, tzinfo=timezone.utc)
+    event = Event(
+        code="CONCERT-001",
+        name="Winter Concert",
+        venue="City Hall",
+        category="concert",
+        starts_at=starts_at,
+        ticket_price=Decimal("1500.00"),
+        seats_available=100,
+    )
+    db_session.add(event)
+    db_session.commit()
+
+    saved = db_session.query(Event).filter_by(code="CONCERT-001").one()
+
+    assert saved.id is not None
+    assert saved.name == "Winter Concert"
+    assert saved.venue == "City Hall"
+    assert saved.category == "concert"
+    assert saved.starts_at == starts_at
+    assert saved.starts_at.tzinfo is not None
+    assert saved.ticket_price == Decimal("1500.00")
+    assert saved.seats_available == 100
