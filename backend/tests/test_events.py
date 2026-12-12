@@ -77,3 +77,33 @@ def test_create_event_without_token_returns_401(client, db_session):
 
     assert response.status_code == 401
     assert db_session.query(Event).count() == 0
+
+
+def test_create_event_with_duplicate_code_returns_409(
+    client, db_session, admin_headers
+):
+    first = {
+        "code": "CONCERT-004",
+        "name": "Autumn Concert",
+        "venue": "City Hall",
+        "category": "concert",
+        "starts_at": "2030-09-01T18:00:00+00:00",
+        "ticket_price": "500.00",
+        "seats_available": 100,
+    }
+    created = client.post("/api/events", json=first, headers=admin_headers)
+    assert created.status_code == 201
+
+    second = {
+        **first,
+        "name": "Another Concert",
+        "venue": "Town Square",
+        "ticket_price": "900.00",
+        "seats_available": 50,
+    }
+    response = client.post("/api/events", json=second, headers=admin_headers)
+
+    assert response.status_code == 409
+    assert "already" in response.json()["detail"].lower()
+    assert db_session.query(Event).count() == 1
+
