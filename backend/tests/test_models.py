@@ -1,6 +1,7 @@
 from app.models import User, UserRole
 import pytest
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy import delete
 from datetime import datetime, timezone
 from decimal import Decimal
 from app.models import Booking, BookingStatus, Event, User, UserRole
@@ -203,3 +204,31 @@ def test_booking_links_to_user_and_event_both_ways(db_session):
     assert booking.event == event
     assert user.bookings == [booking]
     assert event.bookings == [booking]
+
+def test_event_with_bookings_cannot_be_deleted(db_session):
+    user = User(email="booker@example.com", hashed_password="hash")
+    event = Event(
+        code="CONCERT-004",
+        name="Autumn Concert",
+        venue="City Hall",
+        category="concert",
+        starts_at=datetime(2030, 9, 1, 18, 0, tzinfo=timezone.utc),
+        ticket_price=Decimal("500.00"),
+        seats_available=100,
+    )
+    booking = Booking(
+        user=user,
+        event=event,
+        tickets=2,
+        total_price=Decimal("1000.00"),
+    )
+    db_session.add_all([user, event, booking])
+    db_session.commit()
+
+    with pytest.raises(IntegrityError):
+        db_session.execute(delete(Event).where(Event.id == event.id))
+
+    db_session.rollback()
+
+    assert db_session.query(Event).count() == 1
+    assert db_session.query(Booking).count() == 1
