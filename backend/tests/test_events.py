@@ -35,8 +35,13 @@ def test_admin_can_create_event(client, db_session, admin_headers):  # <- swap a
 
 def test_regular_user_cannot_create_event(client, db_session):
     credentials = {"email": "user@example.com", "password": "StrongPass123"}
-    client.post("/api/auth/register", json=credentials)
-    token = client.post("/api/auth/login", json=credentials).json()["access_token"]
+
+    registered = client.post("/api/auth/register", json=credentials)
+    assert registered.status_code == 201
+
+    login = client.post("/api/auth/login", json=credentials)
+    assert login.status_code == 200
+    token = login.json()["access_token"]
 
     payload = {
         "code": "CONCERT-002",
