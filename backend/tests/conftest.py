@@ -7,8 +7,9 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.orm import sessionmaker
 
 from app.database import Base
-import app.models 
+
 from fastapi.testclient import TestClient
+from app.models import User, UserRole
 
 from app.database import Base, get_db
 from app.main import app as fastapi_app
@@ -49,3 +50,16 @@ def client(db_session):
     with TestClient(fastapi_app) as test_client:
         yield test_client
     fastapi_app.dependency_overrides.clear()
+
+@pytest.fixture
+def admin_headers(client, db_session):
+    """Authorization header for a logged-in admin user."""
+    credentials = {"email": "admin@example.com", "password": "StrongPass123"}
+    client.post("/api/auth/register", json=credentials)
+
+    user = db_session.query(User).filter_by(email=credentials["email"]).one()
+    user.role = UserRole.ADMIN
+    db_session.commit()
+
+    token = client.post("/api/auth/login", json=credentials).json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}

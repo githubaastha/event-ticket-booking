@@ -39,5 +39,5 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
 
 @router.get("/me")
 def me(current_user: User = Depends(get_current_user)):
-    """Return only the email, never the whole User (it holds hashed_password)."""
-    return {"email": current_user.email}
+    """Return the email and role, never the whole User (it holds hashed_password)."""
+    return {"email": current_user.email, "role": current_user.role.value}
