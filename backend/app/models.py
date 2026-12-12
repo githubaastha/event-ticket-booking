@@ -62,6 +62,10 @@ def utc_now() -> datetime:
 class Booking(Base):
     __tablename__ = "bookings"
 
+    __table_args__ = (
+        CheckConstraint("tickets >= 1", name="ck_bookings_tickets_at_least_one"),
+    )
+
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     event_id: Mapped[int] = mapped_column(ForeignKey("events.id"))
