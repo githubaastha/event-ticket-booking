@@ -178,3 +178,28 @@ def test_booking_with_zero_tickets_is_rejected(db_session):
     db_session.rollback()
 
     assert db_session.query(Booking).count() == 0
+
+def test_booking_links_to_user_and_event_both_ways(db_session):
+    user = User(email="booker@example.com", hashed_password="hash")
+    event = Event(
+        code="CONCERT-003",
+        name="Summer Concert",
+        venue="City Hall",
+        category="concert",
+        starts_at=datetime(2030, 6, 1, 18, 0, tzinfo=timezone.utc),
+        ticket_price=Decimal("500.00"),
+        seats_available=100,
+    )
+    booking = Booking(
+        user=user,
+        event=event,
+        tickets=2,
+        total_price=Decimal("1000.00"),
+    )
+    db_session.add_all([user, event, booking])
+    db_session.commit()
+
+    assert booking.user == user
+    assert booking.event == event
+    assert user.bookings == [booking]
+    assert event.bookings == [booking]
