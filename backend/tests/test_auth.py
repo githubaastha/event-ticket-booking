@@ -58,3 +58,19 @@ def test_login_returns_bearer_access_token(client):
     body = response.json()
     assert body["access_token"]
     assert body["token_type"] == "bearer"
+
+def test_login_wrong_password_returns_401(client):
+    registered = client.post(
+        "/api/auth/register",
+        json={"email": "wrong@example.com", "password": "StrongPass123"},
+    )
+    assert registered.status_code == 201
+
+    response = client.post(
+        "/api/auth/login",
+        json={"email": "wrong@example.com", "password": "WrongPass999"},
+    )
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Invalid email or password"
+    assert "access_token" not in response.json()
