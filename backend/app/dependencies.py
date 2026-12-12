@@ -34,5 +34,8 @@ def get_current_user(
     except jwt.InvalidTokenError:
         raise _unauthorized("Invalid token")
 
-    # "sub" holds the user id as a string, so convert it before the lookup.
-    return db.query(User).filter(User.id == int(payload["sub"])).first()
+    # The token is valid here, so a missing user is a separate failure.
+    user = db.query(User).filter(User.id == int(payload["sub"])).first()
+    if user is None:
+        raise _unauthorized("Invalid token")
+    return user
