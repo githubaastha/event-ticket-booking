@@ -149,3 +149,32 @@ def test_booking_can_be_saved_with_default_status_and_booked_at(db_session):
     assert saved.status == BookingStatus.CONFIRMED
     assert saved.booked_at is not None
     assert saved.booked_at.tzinfo is not None
+
+def test_booking_with_zero_tickets_is_rejected(db_session):
+    user = User(email="buyer@example.com", hashed_password="hashed-value")
+    event = Event(
+        code="CONCERT-001",
+        name="Winter Concert",
+        venue="City Hall",
+        category="concert",
+        starts_at=datetime(2030, 1, 15, 18, 30, tzinfo=timezone.utc),
+        ticket_price=Decimal("1500.00"),
+        seats_available=100,
+    )
+    db_session.add_all([user, event])
+    db_session.commit()
+
+    db_session.add(
+        Booking(
+            user_id=user.id,
+            event_id=event.id,
+            tickets=0,
+            total_price=Decimal("0.00"),
+        )
+    )
+    with pytest.raises(IntegrityError):
+        db_session.commit()
+
+    db_session.rollback()
+
+    assert db_session.query(Booking).count() == 0
