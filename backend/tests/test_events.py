@@ -32,3 +32,27 @@ def test_admin_can_create_event(client, db_session, admin_headers):  # <- swap a
 
     saved = db_session.query(Event).filter_by(code="CONCERT-001").one()
     assert saved.seats_available == 100
+
+def test_regular_user_cannot_create_event(client, db_session):
+    credentials = {"email": "user@example.com", "password": "StrongPass123"}
+    client.post("/api/auth/register", json=credentials)
+    token = client.post("/api/auth/login", json=credentials).json()["access_token"]
+
+    payload = {
+        "code": "CONCERT-002",
+        "name": "Spring Concert",
+        "venue": "City Hall",
+        "category": "concert",
+        "starts_at": "2030-03-01T18:00:00+00:00",
+        "ticket_price": "500.00",
+        "seats_available": 100,
+    }
+
+    response = client.post(
+        "/api/events",
+        json=payload,
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 403
+    assert db_session.query(Event).count() == 0

@@ -22,3 +22,4 @@ def create_event(payload: EventCreate, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(event)
     return event
+
