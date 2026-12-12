@@ -15,3 +15,4 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     hashed = bcrypt.hashpw(payload.password.encode(), bcrypt.gensalt()).decode()
     db.add(User(email=payload.email, hashed_password=hashed))
     db.commit()
+
