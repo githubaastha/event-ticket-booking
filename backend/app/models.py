@@ -1,10 +1,12 @@
 import enum
-from datetime import datetime
+
 from decimal import Decimal
 
 from sqlalchemy import DateTime, Enum, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column
-from sqlalchemy import CheckConstraint, DateTime, Enum, Numeric, String
+
+from datetime import datetime, timezone
+from sqlalchemy import CheckConstraint, DateTime, Enum, ForeignKey, Numeric, String
 
 from app.database import Base
 
@@ -44,3 +46,29 @@ class Event(Base):
     starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     ticket_price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     seats_available: Mapped[int]
+
+class BookingStatus(str, enum.Enum):
+    """Allowed states of a booking."""
+
+    CONFIRMED = "confirmed"
+    CANCELLED = "cancelled"
+
+
+def utc_now() -> datetime:
+    """Current time in UTC (timezone-aware)."""
+    return datetime.now(timezone.utc)
+
+
+class Booking(Base):
+    __tablename__ = "bookings"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    event_id: Mapped[int] = mapped_column(ForeignKey("events.id"))
+    tickets: Mapped[int]
+    total_price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+    booked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    status: Mapped[BookingStatus] = mapped_column(
+        Enum(BookingStatus, name="booking_status"),
+        default=BookingStatus.CONFIRMED,
+    )
