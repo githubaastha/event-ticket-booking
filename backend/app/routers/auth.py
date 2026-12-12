@@ -5,7 +5,9 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import User
-from app.schemas import RegisterRequest
+
+from app.schemas import LoginRequest, RegisterRequest
+from app.security import create_access_token
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
 
@@ -21,3 +23,10 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
         
         db.rollback()
         raise HTTPException(status_code=409, detail="Email already registered")
+    
+
+@router.post("/login")
+def login(payload: LoginRequest, db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.email == payload.email).first()
+    token = create_access_token(str(user.id))
+    return {"access_token": token, "token_type": "bearer"}
