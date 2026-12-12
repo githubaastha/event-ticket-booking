@@ -4,7 +4,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import User
+from app.models import User, UserRole
 from app.security import decode_access_token
 
 # auto_error=False returns None for a missing header, so we raise the 401
@@ -39,3 +39,9 @@ def get_current_user(
     if user is None:
         raise _unauthorized("Invalid token")
     return user
+
+def require_admin(current_user: User = Depends(get_current_user)) -> User:
+    """Allow only users with the admin role."""
+    if current_user.role != UserRole.ADMIN:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    return current_user
