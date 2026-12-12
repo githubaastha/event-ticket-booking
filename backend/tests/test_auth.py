@@ -165,3 +165,15 @@ def test_admin_route_allows_admin(client, db_session):
     )
 
     assert response.status_code == 200
+
+def test_me_returns_user_role(client):
+    credentials = {"email": "role@example.com", "password": "StrongPass123"}
+    client.post("/api/auth/register", json=credentials)
+    token = client.post("/api/auth/login", json=credentials).json()["access_token"]
+
+    response = client.get(
+        "/api/auth/me",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.json()["role"] == "user"
