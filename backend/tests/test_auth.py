@@ -136,3 +136,15 @@ def test_me_with_token_of_deleted_user_returns_401(client, db_session):
     )
 
     assert response.status_code == 401
+
+def test_admin_route_forbidden_for_regular_user(client):
+    credentials = {"email": "user@example.com", "password": "StrongPass123"}
+    client.post("/api/auth/register", json=credentials)
+    token = client.post("/api/auth/login", json=credentials).json()["access_token"]
+
+    response = client.get(
+        "/api/admin/ping",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 403
