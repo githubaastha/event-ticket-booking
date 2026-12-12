@@ -8,6 +8,10 @@ from sqlalchemy.orm import sessionmaker
 
 from app.database import Base
 import app.models 
+from fastapi.testclient import TestClient
+
+from app.database import Base, get_db
+from app.main import app as fastapi_app
 
 load_dotenv()
 
@@ -33,3 +37,15 @@ def db_session(engine):
     finally:
         session.close()
         Base.metadata.drop_all(engine)
+
+@pytest.fixture
+def client(db_session):
+    """TestClient whose requests use the same test-database session as the test."""
+
+    def override_get_db():
+        yield db_session
+
+    fastapi_app.dependency_overrides[get_db] = override_get_db
+    with TestClient(fastapi_app) as test_client:
+        yield test_client
+    fastapi_app.dependency_overrides.clear()
