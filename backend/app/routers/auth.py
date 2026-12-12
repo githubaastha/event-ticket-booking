@@ -38,6 +38,6 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
     return {"access_token": token, "token_type": "bearer"}
 
 @router.get("/me")
-def me(_: None = Depends(get_current_user)):
+def me(_: dict = Depends(get_current_user)):
     """Protected route. The response body gets its own slice."""
     return {}
