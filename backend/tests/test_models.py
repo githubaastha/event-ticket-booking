@@ -61,3 +61,37 @@ def test_event_can_be_saved_and_read_back(db_session):
     assert saved.starts_at.tzinfo is not None
     assert saved.ticket_price == Decimal("1500.00")
     assert saved.seats_available == 100
+
+def test_duplicate_event_code_is_rejected(db_session):
+    starts_at = datetime(2030, 1, 15, 18, 30, tzinfo=timezone.utc)
+
+    db_session.add(
+        Event(
+            code="CONCERT-001",
+            name="Winter Concert",
+            venue="City Hall",
+            category="concert",
+            starts_at=starts_at,
+            ticket_price=Decimal("1500.00"),
+            seats_available=100,
+        )
+    )
+    db_session.commit()
+
+    db_session.add(
+        Event(
+            code="CONCERT-001",
+            name="Another Concert",
+            venue="Town Square",
+            category="concert",
+            starts_at=starts_at,
+            ticket_price=Decimal("900.00"),
+            seats_available=50,
+        )
+    )
+    with pytest.raises(IntegrityError):
+        db_session.commit()
+
+    db_session.rollback()
+
+    assert db_session.query(Event).count() == 1
