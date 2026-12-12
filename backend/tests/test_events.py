@@ -107,3 +107,22 @@ def test_create_event_with_duplicate_code_returns_409(
     assert "already" in response.json()["detail"].lower()
     assert db_session.query(Event).count() == 1
 
+
+def test_create_event_with_negative_seats_returns_422(
+    client, db_session, admin_headers
+):
+    payload = {
+        "code": "CONCERT-005",
+        "name": "Winter Concert",
+        "venue": "City Hall",
+        "category": "concert",
+        "starts_at": "2030-01-15T18:30:00+00:00",
+        "ticket_price": "500.00",
+        "seats_available": -1,
+    }
+
+    response = client.post("/api/events", json=payload, headers=admin_headers)
+
+    assert response.status_code == 422
+    assert db_session.query(Event).count() == 0
+
