@@ -5,7 +5,6 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import User
-
 from app.schemas import LoginRequest, RegisterRequest
 from app.security import create_access_token
 
@@ -20,13 +19,18 @@ def register(payload: RegisterRequest, db: Session = Depends(get_db)):
     try:
         db.commit()
     except IntegrityError:
-        
+        # The database's unique rule on email caught a duplicate.
         db.rollback()
         raise HTTPException(status_code=409, detail="Email already registered")
-    
+
 
 @router.post("/login")
 def login(payload: LoginRequest, db: Session = Depends(get_db)):
+    """Return a bearer token when the email and password match."""
     user = db.query(User).filter(User.email == payload.email).first()
+
+    if not bcrypt.checkpw(payload.password.encode(), user.hashed_password.encode()):
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+
     token = create_access_token(str(user.id))
     return {"access_token": token, "token_type": "bearer"}
