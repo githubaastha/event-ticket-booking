@@ -1,4 +1,5 @@
 from app.models import User
+import bcrypt
 
 
 def test_register_creates_user_and_returns_201(client, db_session):
@@ -30,3 +31,17 @@ def test_register_invalid_email_returns_422_and_saves_no_user(client, db_session
 
     assert response.status_code == 422
     assert db_session.query(User).count() == 0
+
+def test_register_stores_bcrypt_hash_not_plain_password(client, db_session):
+    password = "StrongPass123"
+
+    response = client.post(
+        "/api/auth/register",
+        json={"email": "hash@example.com", "password": password},
+    )
+    assert response.status_code == 201
+
+    saved = db_session.query(User).filter_by(email="hash@example.com").one()
+
+    assert saved.hashed_password != password
+    assert bcrypt.checkpw(password.encode(), saved.hashed_password.encode())
