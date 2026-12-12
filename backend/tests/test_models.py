@@ -95,3 +95,22 @@ def test_duplicate_event_code_is_rejected(db_session):
     db_session.rollback()
 
     assert db_session.query(Event).count() == 1
+
+def test_event_with_negative_seats_is_rejected(db_session):
+    db_session.add(
+        Event(
+            code="CONCERT-001",
+            name="Winter Concert",
+            venue="City Hall",
+            category="concert",
+            starts_at=datetime(2030, 1, 15, 18, 30, tzinfo=timezone.utc),
+            ticket_price=Decimal("1500.00"),
+            seats_available=-1,
+        )
+    )
+    with pytest.raises(IntegrityError):
+        db_session.commit()
+
+    db_session.rollback()
+
+    assert db_session.query(Event).count() == 0
