@@ -20,7 +20,7 @@ class EventCreate(BaseModel):
     venue: str
     category: str
     starts_at: datetime
-    ticket_price: Decimal
+    ticket_price: Decimal = Field(ge=0)
     seats_available: int = Field(ge=0)
 
 
@@ -33,5 +33,5 @@ class EventResponse(BaseModel):
     venue: str
     category: str
     starts_at: datetime
-    ticket_price: Decimal
+    ticket_price: Decimal 
     seats_available: int
