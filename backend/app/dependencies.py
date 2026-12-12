@@ -1,10 +1,14 @@
 import jwt
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy.orm import Session
 
+from app.database import get_db
+from app.models import User
 from app.security import decode_access_token
 
-
+# auto_error=False returns None for a missing header, so we raise the 401
+# ourselves and it behaves the same on every FastAPI version.
 bearer_scheme = HTTPBearer(auto_error=False)
 
 
@@ -19,12 +23,16 @@ def _unauthorized(detail: str) -> HTTPException:
 
 def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
-) -> dict:
-    """Reject requests with a missing, malformed, tampered or expired token."""
+    db: Session = Depends(get_db),
+) -> User:
+    """Return the user a valid bearer token belongs to."""
     if credentials is None:
         raise _unauthorized("Not authenticated")
 
     try:
-        return decode_access_token(credentials.credentials)
+        payload = decode_access_token(credentials.credentials)
     except jwt.InvalidTokenError:
         raise _unauthorized("Invalid token")
+
+    # "sub" holds the user id as a string, so convert it before the lookup.
+    return db.query(User).filter(User.id == int(payload["sub"])).first()
