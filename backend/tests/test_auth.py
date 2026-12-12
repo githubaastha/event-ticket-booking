@@ -115,3 +115,24 @@ def test_me_with_valid_token_returns_user_email(client):
 
     assert response.status_code == 200
     assert response.json().get("email") == "me@example.com"
+
+def test_me_with_token_of_deleted_user_returns_401(client, db_session):
+    credentials = {"email": "gone@example.com", "password": "StrongPass123"}
+
+    registered = client.post("/api/auth/register", json=credentials)
+    assert registered.status_code == 201
+
+    login = client.post("/api/auth/login", json=credentials)
+    assert login.status_code == 200
+    token = login.json()["access_token"]
+
+    user = db_session.query(User).filter_by(email="gone@example.com").one()
+    db_session.delete(user)
+    db_session.commit()
+
+    response = client.get(
+        "/api/auth/me",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 401
