@@ -1,18 +1,19 @@
 from app.models import User, UserRole
 import bcrypt
+import pytest
 
 
 def test_register_creates_user_and_returns_201(client, db_session):
     response = client.post(
         "/api/auth/register",
-        json={"email": "new@example.com", "password": "StrongPass123"},
+        json={"email": "new@example.com", "password": "StrongPass123!"},
     )
 
     assert response.status_code == 201
     assert db_session.query(User).filter_by(email="new@example.com").one()
 
 def test_register_duplicate_email_returns_409(client, db_session):
-    payload = {"email": "dup@example.com", "password": "StrongPass123"}
+    payload = {"email": "dup@example.com", "password": "StrongPass123!"}
 
     first = client.post("/api/auth/register", json=payload)
     assert first.status_code == 201
@@ -26,14 +27,14 @@ def test_register_duplicate_email_returns_409(client, db_session):
 def test_register_invalid_email_returns_422_and_saves_no_user(client, db_session):
     response = client.post(
         "/api/auth/register",
-        json={"email": "not-an-email", "password": "StrongPass123"},
+        json={"email": "not-an-email", "password": "StrongPass123!"},
     )
 
     assert response.status_code == 422
     assert db_session.query(User).count() == 0
 
 def test_register_stores_bcrypt_hash_not_plain_password(client, db_session):
-    password = "StrongPass123"
+    password = "StrongPass123!"
 
     response = client.post(
         "/api/auth/register",
@@ -47,7 +48,7 @@ def test_register_stores_bcrypt_hash_not_plain_password(client, db_session):
     assert bcrypt.checkpw(password.encode(), saved.hashed_password.encode())
 
 def test_login_returns_bearer_access_token(client):
-    credentials = {"email": "login@example.com", "password": "StrongPass123"}
+    credentials = {"email": "login@example.com", "password": "StrongPass123!"}
 
     registered = client.post("/api/auth/register", json=credentials)
     assert registered.status_code == 201
@@ -62,7 +63,7 @@ def test_login_returns_bearer_access_token(client):
 def test_login_wrong_password_returns_401(client):
     registered = client.post(
         "/api/auth/register",
-        json={"email": "wrong@example.com", "password": "StrongPass123"},
+        json={"email": "wrong@example.com", "password": "StrongPass123!"},
     )
     assert registered.status_code == 201
 
@@ -78,7 +79,7 @@ def test_login_wrong_password_returns_401(client):
 def test_login_unknown_email_returns_401(client):
     response = client.post(
         "/api/auth/login",
-        json={"email": "nobody@example.com", "password": "StrongPass123"},
+        json={"email": "nobody@example.com", "password": "StrongPass123!"},
     )
 
     assert response.status_code == 401
@@ -99,7 +100,7 @@ def test_me_with_invalid_token_returns_401(client):
     assert response.status_code == 401
 
 def test_me_with_valid_token_returns_user_email(client):
-    credentials = {"email": "me@example.com", "password": "StrongPass123"}
+    credentials = {"email": "me@example.com", "password": "StrongPass123!"}
 
     registered = client.post("/api/auth/register", json=credentials)
     assert registered.status_code == 201
@@ -117,7 +118,7 @@ def test_me_with_valid_token_returns_user_email(client):
     assert response.json().get("email") == "me@example.com"
 
 def test_me_with_token_of_deleted_user_returns_401(client, db_session):
-    credentials = {"email": "gone@example.com", "password": "StrongPass123"}
+    credentials = {"email": "gone@example.com", "password": "StrongPass123!"}
 
     registered = client.post("/api/auth/register", json=credentials)
     assert registered.status_code == 201
@@ -138,7 +139,7 @@ def test_me_with_token_of_deleted_user_returns_401(client, db_session):
     assert response.status_code == 401
 
 def test_admin_route_forbidden_for_regular_user(client):
-    credentials = {"email": "user@example.com", "password": "StrongPass123"}
+    credentials = {"email": "user@example.com", "password": "StrongPass123!"}
     client.post("/api/auth/register", json=credentials)
     token = client.post("/api/auth/login", json=credentials).json()["access_token"]
 
@@ -151,7 +152,7 @@ def test_admin_route_forbidden_for_regular_user(client):
 
 
 def test_admin_route_allows_admin(client, db_session):
-    credentials = {"email": "admin@example.com", "password": "StrongPass123"}
+    credentials = {"email": "admin@example.com", "password": "StrongPass123!"}
     client.post("/api/auth/register", json=credentials)
 
     user = db_session.query(User).filter_by(email="admin@example.com").one()
@@ -167,7 +168,7 @@ def test_admin_route_allows_admin(client, db_session):
     assert response.status_code == 200
 
 def test_me_returns_user_role(client):
-    credentials = {"email": "role@example.com", "password": "StrongPass123"}
+    credentials = {"email": "role@example.com", "password": "StrongPass123!"}
     client.post("/api/auth/register", json=credentials)
     token = client.post("/api/auth/login", json=credentials).json()["access_token"]
 

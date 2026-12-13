@@ -34,7 +34,7 @@ def test_admin_can_create_event(client, db_session, admin_headers):  # <- swap a
     assert saved.seats_available == 100
 
 def test_regular_user_cannot_create_event(client, db_session):
-    credentials = {"email": "user@example.com", "password": "StrongPass123"}
+    credentials = {"email": "user@example.com", "password": "StrongPass123!"}
 
     registered = client.post("/api/auth/register", json=credentials)
     assert registered.status_code == 201
@@ -165,7 +165,7 @@ def test_list_events_returns_only_upcoming_sorted_by_start(client, db_session):
     )
     db_session.commit()
 
-    credentials = {"email": "lister@example.com", "password": "StrongPass123"}
+    credentials = {"email": "lister@example.com", "password": "StrongPass123!"}
     registered = client.post("/api/auth/register", json=credentials)
     assert registered.status_code == 201
     login = client.post("/api/auth/login", json=credentials)
@@ -203,7 +203,7 @@ def test_search_events_by_category_returns_upcoming_matches_in_order(
     )
     db_session.commit()
 
-    credentials = {"email": "searcher@example.com", "password": "StrongPass123"}
+    credentials = {"email": "searcher@example.com", "password": "StrongPass123!"}
     registered = client.post("/api/auth/register", json=credentials)
     assert registered.status_code == 201
     login = client.post("/api/auth/login", json=credentials)
@@ -242,7 +242,7 @@ def test_search_events_by_name_is_case_insensitive_and_upcoming_only(client, db_
     )
     db_session.commit()
 
-    credentials = {"email": "searcher@example.com", "password": "StrongPass123"}
+    credentials = {"email": "searcher@example.com", "password": "StrongPass123!"}
     registered = client.post("/api/auth/register", json=credentials)
     assert registered.status_code == 201
     login = client.post("/api/auth/login", json=credentials)
@@ -280,7 +280,7 @@ def test_search_events_by_venue_is_case_insensitive_and_upcoming_only(client, db
     )
     db_session.commit()
 
-    credentials = {"email": "venue-searcher@example.com", "password": "StrongPass123"}
+    credentials = {"email": "venue-searcher@example.com", "password": "StrongPass123!"}
     registered = client.post("/api/auth/register", json=credentials)
     assert registered.status_code == 201
     login = client.post("/api/auth/login", json=credentials)
@@ -322,7 +322,7 @@ def test_search_events_by_date_range_includes_both_boundary_days(
     )
     db_session.commit()
 
-    credentials = {"email": "ranger@example.com", "password": "StrongPass123"}
+    credentials = {"email": "ranger@example.com", "password": "StrongPass123!"}
     registered = client.post("/api/auth/register", json=credentials)
     assert registered.status_code == 201
     login = client.post("/api/auth/login", json=credentials)
@@ -366,7 +366,7 @@ def test_search_events_by_price_range_is_inclusive_and_upcoming_only(client, db_
     )
     db_session.commit()
 
-    credentials = {"email": "price-searcher@example.com", "password": "StrongPass123"}
+    credentials = {"email": "price-searcher@example.com", "password": "StrongPass123!"}
     registered = client.post("/api/auth/register", json=credentials)
     assert registered.status_code == 201
     login = client.post("/api/auth/login", json=credentials)
@@ -411,7 +411,7 @@ def test_search_events_combines_filters_with_and(client, db_session):
     )
     db_session.commit()
 
-    credentials = {"email": "combiner@example.com", "password": "StrongPass123"}
+    credentials = {"email": "combiner@example.com", "password": "StrongPass123!"}
     registered = client.post("/api/auth/register", json=credentials)
     assert registered.status_code == 201
     login = client.post("/api/auth/login", json=credentials)
@@ -431,7 +431,7 @@ def test_search_events_combines_filters_with_and(client, db_session):
     ]
 
 def test_search_with_min_price_above_max_price_returns_422(client):
-    credentials = {"email": "pricer@example.com", "password": "StrongPass123"}
+    credentials = {"email": "pricer@example.com", "password": "StrongPass123!"}
     registered = client.post("/api/auth/register", json=credentials)
     assert registered.status_code == 201
     login = client.post("/api/auth/login", json=credentials)
@@ -449,7 +449,7 @@ def test_search_with_min_price_above_max_price_returns_422(client):
 
 
 def test_search_with_date_from_after_date_to_returns_422(client):
-    credentials = {"email": "bad-dates@example.com", "password": "StrongPass123"}
+    credentials = {"email": "bad-dates@example.com", "password": "StrongPass123!"}
     registered = client.post("/api/auth/register", json=credentials)
     assert registered.status_code == 201
     login = client.post("/api/auth/login", json=credentials)
@@ -707,7 +707,7 @@ def test_regular_user_cannot_update_event(client, db_session):
     db_session.commit()
     event_id = event.id
 
-    credentials = {"email": "regular@example.com", "password": "StrongPass123"}
+    credentials = {"email": "regular@example.com", "password": "StrongPass123!"}
     registered = client.post("/api/auth/register", json=credentials)
     assert registered.status_code == 201
     login = client.post("/api/auth/login", json=credentials)
@@ -745,7 +745,7 @@ def test_regular_user_cannot_delete_event(client, db_session):
     db_session.commit()
     event_id = event.id
 
-    credentials = {"email": "regular@example.com", "password": "StrongPass123"}
+    credentials = {"email": "regular@example.com", "password": "StrongPass123!"}
     registered = client.post("/api/auth/register", json=credentials)
     assert registered.status_code == 201
     login = client.post("/api/auth/login", json=credentials)
@@ -771,7 +771,7 @@ def test_regular_user_cannot_add_seats(client, db_session):
     db_session.commit()
     event_id = event.id
 
-    credentials = {"email": "regular@example.com", "password": "StrongPass123"}
+    credentials = {"email": "regular@example.com", "password": "StrongPass123!"}
     registered = client.post("/api/auth/register", json=credentials)
     assert registered.status_code == 201
     login = client.post("/api/auth/login", json=credentials)

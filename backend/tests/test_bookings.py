@@ -28,7 +28,7 @@ def test_user_can_book_tickets_and_seats_decrease(client, db_session):
     db_session.commit()
     event_id = event.id
 
-    credentials = {"email": "booker@example.com", "password": "StrongPass123"}
+    credentials = {"email": "booker@example.com", "password": "StrongPass123!"}
     registered = client.post("/api/auth/register", json=credentials)
     assert registered.status_code == 201
     login = client.post("/api/auth/login", json=credentials)
@@ -58,7 +58,7 @@ def test_booking_is_saved_with_user_event_tickets_and_total(client, db_session):
     db_session.commit()
     event_id = event.id
 
-    credentials = {"email": "recorder@example.com", "password": "StrongPass123"}
+    credentials = {"email": "recorder@example.com", "password": "StrongPass123!"}
     registered = client.post("/api/auth/register", json=credentials)
     assert registered.status_code == 201
     login = client.post("/api/auth/login", json=credentials)
@@ -98,7 +98,7 @@ def test_booking_more_tickets_than_seats_returns_409(client, db_session):
     db_session.commit()
     event_id = event.id
 
-    credentials = {"email": "greedy@example.com", "password": "StrongPass123"}
+    credentials = {"email": "greedy@example.com", "password": "StrongPass123!"}
     registered = client.post("/api/auth/register", json=credentials)
     assert registered.status_code == 201
     login = client.post("/api/auth/login", json=credentials)
@@ -131,7 +131,7 @@ def test_booking_sold_out_event_returns_409(client, db_session):
     db_session.commit()
     event_id = event.id
 
-    credentials = {"email": "late@example.com", "password": "StrongPass123"}
+    credentials = {"email": "late@example.com", "password": "StrongPass123!"}
     registered = client.post("/api/auth/register", json=credentials)
     assert registered.status_code == 201
     login = client.post("/api/auth/login", json=credentials)
@@ -164,7 +164,7 @@ def test_booking_with_invalid_ticket_count_returns_422(client, db_session, ticke
     db_session.commit()
     event_id = event.id
 
-    credentials = {"email": "invalid@example.com", "password": "StrongPass123"}
+    credentials = {"email": "invalid@example.com", "password": "StrongPass123!"}
     registered = client.post("/api/auth/register", json=credentials)
     assert registered.status_code == 201
     login = client.post("/api/auth/login", json=credentials)
@@ -196,7 +196,7 @@ def test_booking_past_event_returns_409(client, db_session):
     db_session.commit()
     event_id = event.id
 
-    credentials = {"email": "toolate@example.com", "password": "StrongPass123"}
+    credentials = {"email": "toolate@example.com", "password": "StrongPass123!"}
     registered = client.post("/api/auth/register", json=credentials)
     assert registered.status_code == 201
     login = client.post("/api/auth/login", json=credentials)
@@ -216,7 +216,7 @@ def test_booking_past_event_returns_409(client, db_session):
     assert db_session.query(Booking).count() == 0
 
 def test_booking_missing_event_returns_404(client, db_session):
-    credentials = {"email": "lost@example.com", "password": "StrongPass123"}
+    credentials = {"email": "lost@example.com", "password": "StrongPass123!"}
     registered = client.post("/api/auth/register", json=credentials)
     assert registered.status_code == 201
     login = client.post("/api/auth/login", json=credentials)
@@ -269,7 +269,7 @@ def test_my_bookings_lists_only_own_bookings_newest_first(client, db_session):
     db_session.commit()
 
     def register_and_login(email):
-        credentials = {"email": email, "password": "StrongPass123"}
+        credentials = {"email": email, "password": "StrongPass123!"}
         registered = client.post("/api/auth/register", json=credentials)
         assert registered.status_code == 201
         login = client.post("/api/auth/login", json=credentials)
@@ -349,7 +349,7 @@ def test_user_can_cancel_own_booking_and_seats_return(client, db_session):
     db_session.commit()
     event_id = event.id
 
-    credentials = {"email": "canceller@example.com", "password": "StrongPass123"}
+    credentials = {"email": "canceller@example.com", "password": "StrongPass123!"}
     registered = client.post("/api/auth/register", json=credentials)
     assert registered.status_code == 201
     login = client.post("/api/auth/login", json=credentials)
@@ -394,7 +394,7 @@ def test_user_cannot_cancel_another_users_booking(client, db_session):
     event_id = event.id
 
     def register_and_login(email):
-        credentials = {"email": email, "password": "StrongPass123"}
+        credentials = {"email": email, "password": "StrongPass123!"}
         registered = client.post("/api/auth/register", json=credentials)
         assert registered.status_code == 201
         login = client.post("/api/auth/login", json=credentials)
@@ -426,7 +426,7 @@ def test_user_cannot_cancel_another_users_booking(client, db_session):
     assert event.seats_available == 98
 
 def test_cancel_booking_after_event_started_returns_409(client, db_session):
-    credentials = {"email": "late-cancel@example.com", "password": "StrongPass123"}
+    credentials = {"email": "late-cancel@example.com", "password": "StrongPass123!"}
     registered = client.post("/api/auth/register", json=credentials)
     assert registered.status_code == 201
     login = client.post("/api/auth/login", json=credentials)
@@ -469,7 +469,7 @@ def test_cancel_booking_after_event_started_returns_409(client, db_session):
     assert event.seats_available == 98
 
 def test_cancelling_a_booking_twice_returns_409_and_seats_once(client, db_session):
-    credentials = {"email": "twice@example.com", "password": "StrongPass123"}
+    credentials = {"email": "twice@example.com", "password": "StrongPass123!"}
     registered = client.post("/api/auth/register", json=credentials)
     assert registered.status_code == 201
     login = client.post("/api/auth/login", json=credentials)
@@ -510,7 +510,7 @@ def test_cancelling_a_booking_twice_returns_409_and_seats_once(client, db_sessio
     assert event.seats_available == 100
 
 def test_cancel_missing_booking_returns_404(client):
-    credentials = {"email": "nobooking@example.com", "password": "StrongPass123"}
+    credentials = {"email": "nobooking@example.com", "password": "StrongPass123!"}
     registered = client.post("/api/auth/register", json=credentials)
     assert registered.status_code == 201
     login = client.post("/api/auth/login", json=credentials)
@@ -536,7 +536,7 @@ def test_cancel_booking_without_token_returns_401(client, db_session):
     db_session.commit()
     event_id = event.id
 
-    credentials = {"email": "owner@example.com", "password": "StrongPass123"}
+    credentials = {"email": "owner@example.com", "password": "StrongPass123!"}
     registered = client.post("/api/auth/register", json=credentials)
     assert registered.status_code == 201
     owner = db_session.query(User).filter_by(email="owner@example.com").one()
@@ -574,7 +574,7 @@ def test_two_users_booking_last_seat_only_one_succeeds(client, db_session):
     event_id = event.id
 
     def register_and_login(email):
-        credentials = {"email": email, "password": "StrongPass123"}
+        credentials = {"email": email, "password": "StrongPass123!"}
         registered = client.post("/api/auth/register", json=credentials)
         assert registered.status_code == 201
         login = client.post("/api/auth/login", json=credentials)

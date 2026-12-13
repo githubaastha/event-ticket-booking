@@ -54,7 +54,7 @@ def client(db_session):
 @pytest.fixture
 def admin_headers(client, db_session):
     """Authorization header for a logged-in admin user."""
-    credentials = {"email": "admin@example.com", "password": "StrongPass123"}
+    credentials = {"email": "admin@example.com", "password": "StrongPass123!"}
     client.post("/api/auth/register", json=credentials)
 
     user = db_session.query(User).filter_by(email=credentials["email"]).one()
