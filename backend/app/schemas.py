@@ -39,3 +39,11 @@ class EventResponse(BaseModel):
 
 class AddSeatsRequest(BaseModel):
     seats: int = Field(gt=0)
+
+class BookRequest(BaseModel):
+    tickets: int
+
+
+class BookingResponse(BaseModel):
+    event_id: int
+    tickets: int
