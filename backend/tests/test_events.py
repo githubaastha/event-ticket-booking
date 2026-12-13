@@ -447,3 +447,21 @@ def test_search_with_min_price_above_max_price_returns_422(client):
 
     assert response.status_code == 422
     assert "min_price" in str(response.json()["detail"])
+
+
+def test_search_with_date_from_after_date_to_returns_422(client):
+    credentials = {"email": "bad-dates@example.com", "password": "StrongPass123"}
+    registered = client.post("/api/auth/register", json=credentials)
+    assert registered.status_code == 201
+    login = client.post("/api/auth/login", json=credentials)
+    assert login.status_code == 200
+    token = login.json()["access_token"]
+
+    response = client.get(
+        "/api/events/search",
+        params={"date_from": "2030-06-30", "date_to": "2030-06-01"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 422
+    assert "date_from" in response.json()["detail"]
