@@ -138,10 +138,18 @@ def update_event(event_id: int, payload: EventCreate, db: Session = Depends(get_
     dependencies=[Depends(require_admin)],
 )
 def delete_event(event_id: int, db: Session = Depends(get_db)):
-    """Delete an event. Admin only."""
+    """Delete an event. Admin only. Events that have bookings cannot be deleted."""
     event = db.get(Event, event_id)
     if event is None:
         raise HTTPException(status_code=404, detail="Event not found")
 
     db.delete(event)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        # Booking history is protected by the database (RESTRICT decision).
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="Event has bookings and cannot be deleted",
+        )
