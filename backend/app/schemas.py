@@ -35,3 +35,7 @@ class EventResponse(BaseModel):
     starts_at: datetime
     ticket_price: Decimal 
     seats_available: int
+
+
+class AddSeatsRequest(BaseModel):
+    seats: int

@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.dependencies import get_current_user, require_admin
 from app.models import Event
-from app.schemas import EventCreate, EventResponse
+from app.schemas import EventCreate, EventResponse,AddSeatsRequest
 from decimal import Decimal
 
 router = APIRouter(prefix="/api/events", tags=["events"])
@@ -153,3 +153,20 @@ def delete_event(event_id: int, db: Session = Depends(get_db)):
             status_code=409,
             detail="Event has bookings and cannot be deleted",
         )
+
+
+@router.post(
+    "/{event_id}/add-seats",
+    response_model=EventResponse,
+    dependencies=[Depends(require_admin)],
+)
+def add_seats(event_id: int, payload: AddSeatsRequest, db: Session = Depends(get_db)):
+    """Increase an event's available seats. Admin only."""
+    event = db.get(Event, event_id)
+    if event is None:
+        raise HTTPException(status_code=404, detail="Event not found")
+
+    event.seats_available += payload.seats
+    db.commit()
+    db.refresh(event)
+    return event
