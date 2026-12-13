@@ -172,3 +172,36 @@ def test_booking_with_invalid_ticket_count_returns_422(client, db_session, ticke
     db_session.refresh(event)
     assert event.seats_available == 10
     assert db_session.query(Booking).count() == 0
+
+def test_booking_past_event_returns_409(client, db_session):
+    event = Event(
+        code="BOOK-006",
+        name="Past Event",
+        venue="City Hall",
+        category="concert",
+        starts_at=datetime.now(timezone.utc) - timedelta(days=365),
+        ticket_price=Decimal("500.00"),
+        seats_available=100,
+    )
+    db_session.add(event)
+    db_session.commit()
+    event_id = event.id
+
+    credentials = {"email": "toolate@example.com", "password": "StrongPass123"}
+    registered = client.post("/api/auth/register", json=credentials)
+    assert registered.status_code == 201
+    login = client.post("/api/auth/login", json=credentials)
+    assert login.status_code == 200
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    response = client.post(
+        f"/api/events/{event_id}/book",
+        json={"tickets": 1},
+        headers=headers,
+    )
+
+    assert response.status_code == 409
+    assert "started" in response.json()["detail"].lower()
+    db_session.refresh(event)
+    assert event.seats_available == 100
+    assert db_session.query(Booking).count() == 0
