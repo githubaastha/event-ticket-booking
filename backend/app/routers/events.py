@@ -130,3 +130,18 @@ def update_event(event_id: int, payload: EventCreate, db: Session = Depends(get_
         raise HTTPException(status_code=409, detail="Event code already exists")
     db.refresh(event)
     return event
+
+
+@router.delete(
+    "/{event_id}",
+    status_code=204,
+    dependencies=[Depends(require_admin)],
+)
+def delete_event(event_id: int, db: Session = Depends(get_db)):
+    """Delete an event. Admin only."""
+    event = db.get(Event, event_id)
+    if event is None:
+        raise HTTPException(status_code=404, detail="Event not found")
+
+    db.delete(event)
+    db.commit()
