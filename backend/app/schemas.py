@@ -38,4 +38,4 @@ class EventResponse(BaseModel):
 
 
 class AddSeatsRequest(BaseModel):
-    seats: int
+    seats: int = Field(gt=0)
