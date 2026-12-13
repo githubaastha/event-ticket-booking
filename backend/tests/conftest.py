@@ -22,7 +22,7 @@ def engine():
     url = os.environ["TEST_DATABASE_URL"]
     # Safety guard: never run drop_all against a non-test database.
     assert make_url(url).database.endswith("_test"), "TEST_DATABASE_URL must point to a *_test database"
-    engine = create_engine(url)
+    engine = create_engine(url, connect_args={"prepare_threshold": None})
     yield engine
     engine.dispose()
 
