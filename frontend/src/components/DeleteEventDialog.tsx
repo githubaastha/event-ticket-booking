@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { deleteEvent } from '../api/adminEvents'
 import { ApiError } from '../api/client'
 import type { EventItem } from '../api/types'
+import { AlertTriangleIcon, CheckIcon, XIcon } from './Icons'
 
 interface DeleteEventDialogProps {
   event: EventItem
@@ -72,7 +73,7 @@ export function DeleteEventDialog({ event, onClose, onDeleted }: DeleteEventDial
 
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4"
+      className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4 backdrop-blur-sm"
       onClick={(clickEvent) => {
         if (clickEvent.target === clickEvent.currentTarget && !submitting) onClose()
       }}
@@ -85,27 +86,47 @@ export function DeleteEventDialog({ event, onClose, onDeleted }: DeleteEventDial
         aria-describedby="delete-event-description"
         tabIndex={-1}
         onKeyDown={trapTab}
-        className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl outline-none"
+        className="w-full max-w-md overflow-hidden rounded-3xl border border-white/10 bg-[#111318] p-6 shadow-2xl shadow-black/60 outline-none ring-1 ring-inset ring-white/6"
       >
-        <h2 id="delete-event-title" className="text-xl font-bold text-white">
-          Delete this event?
-        </h2>
-        <p id="delete-event-description" className="mt-2 text-sm text-slate-300">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-rose-500/15 text-rose-400 ring-1 ring-inset ring-rose-500/25">
+              <AlertTriangleIcon className="h-5 w-5" />
+            </span>
+            <h2 id="delete-event-title" className="font-display text-lg font-bold text-white">
+              Delete this event?
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={submitting}
+            aria-label="Close modal"
+            className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-white/6 hover:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-violet-500/50 disabled:opacity-40"
+          >
+            <XIcon className="h-4 w-4" />
+          </button>
+        </div>
+
+        <p id="delete-event-description" className="mt-3 text-sm leading-relaxed text-zinc-300">
           {`${event.name} will be permanently deleted. This cannot be undone.`}
         </p>
 
         {done ? (
           <div className="mt-6 space-y-4">
-            <p
+            <div
               role="status"
-              className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300"
+              className="flex items-start gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-200"
             >
-              {`${event.name} was deleted.`}
-            </p>
+              <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-500/20 text-emerald-400">
+                <CheckIcon className="h-3 w-3" />
+              </span>
+              <span>{`${event.name} was deleted.`}</span>
+            </div>
             <button
               type="button"
               onClick={onClose}
-              className="w-full rounded-lg bg-indigo-500 px-4 py-2.5 font-semibold text-white hover:bg-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/60"
+              className="w-full rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-violet-600/25 transition hover:bg-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/50"
             >
               Done
             </button>
@@ -115,7 +136,7 @@ export function DeleteEventDialog({ event, onClose, onDeleted }: DeleteEventDial
             {error && (
               <div
                 role="alert"
-                className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300"
+                className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-300"
               >
                 {error}
               </div>
@@ -125,7 +146,7 @@ export function DeleteEventDialog({ event, onClose, onDeleted }: DeleteEventDial
                 type="button"
                 onClick={onClose}
                 disabled={submitting}
-                className="flex-1 rounded-lg border border-slate-700 px-4 py-2.5 font-medium text-slate-200 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400/60 disabled:opacity-60"
+                className="flex-1 rounded-xl border border-white/10 bg-white/3 px-4 py-2.5 text-sm font-medium text-zinc-200 transition hover:border-white/20 hover:bg-white/8 focus:outline-none focus:ring-2 focus:ring-violet-500/50 disabled:opacity-60"
               >
                 Keep event
               </button>
@@ -133,7 +154,7 @@ export function DeleteEventDialog({ event, onClose, onDeleted }: DeleteEventDial
                 type="button"
                 onClick={() => void confirm()}
                 disabled={submitting}
-                className="flex-1 rounded-lg bg-red-500 px-4 py-2.5 font-semibold text-white hover:bg-red-400 focus:outline-none focus:ring-2 focus:ring-red-400/60 disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex-1 rounded-xl bg-rose-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-rose-600/25 transition hover:bg-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/50 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {submitting ? 'Deleting…' : 'Yes, delete event'}
               </button>

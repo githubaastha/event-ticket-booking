@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import { addSeats } from '../api/adminEvents'
 import { ApiError } from '../api/client'
 import type { EventItem } from '../api/types'
+import { CheckIcon, UsersIcon, XIcon } from './Icons'
 import { TextField } from './TextField'
 
 interface AddSeatsDialogProps {
@@ -99,7 +100,7 @@ export function AddSeatsDialog({ event, onClose, onAdded }: AddSeatsDialogProps)
 
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4"
+      className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4 backdrop-blur-sm"
       onClick={(clickEvent) => {
         if (clickEvent.target === clickEvent.currentTarget && !submitting) onClose()
       }}
@@ -111,27 +112,48 @@ export function AddSeatsDialog({ event, onClose, onAdded }: AddSeatsDialogProps)
         aria-labelledby="add-seats-title"
         tabIndex={-1}
         onKeyDown={trapTab}
-        className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl outline-none"
+        className="w-full max-w-md overflow-hidden rounded-3xl border border-white/10 bg-[#111318] p-6 shadow-2xl shadow-black/60 outline-none ring-1 ring-inset ring-white/6"
       >
-        <h2 id="add-seats-title" className="text-xl font-bold text-white">
-          Add seats
-        </h2>
-        <p className="mt-1 text-sm text-slate-300">
-          {`${event.name} · ${currentSeatsText} available`}
-        </p>
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-violet-500/15 text-violet-400 ring-1 ring-inset ring-violet-500/25">
+              <UsersIcon className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 id="add-seats-title" className="font-display text-lg font-bold text-white">
+                Add seats
+              </h2>
+              <p className="text-xs text-zinc-400">
+                {`${event.name} · ${currentSeatsText} available`}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={submitting}
+            aria-label="Close modal"
+            className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-white/6 hover:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-violet-500/50 disabled:opacity-40"
+          >
+            <XIcon className="h-4 w-4" />
+          </button>
+        </div>
 
         {addedCount !== null ? (
           <div className="mt-6 space-y-4">
-            <p
+            <div
               role="status"
-              className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-300"
+              className="flex items-start gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-200"
             >
-              {`Added ${addedCount} ${addedCount === 1 ? 'seat' : 'seats'} to ${event.name}.`}
-            </p>
+              <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-emerald-500/20 text-emerald-400">
+                <CheckIcon className="h-3 w-3" />
+              </span>
+              <span>{`Added ${addedCount} ${addedCount === 1 ? 'seat' : 'seats'} to ${event.name}.`}</span>
+            </div>
             <button
               type="button"
               onClick={onClose}
-              className="w-full rounded-lg bg-indigo-500 px-4 py-2.5 font-semibold text-white hover:bg-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/60"
+              className="w-full rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-violet-600/25 transition hover:bg-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/50"
             >
               Done
             </button>
@@ -155,7 +177,7 @@ export function AddSeatsDialog({ event, onClose, onAdded }: AddSeatsDialogProps)
             {apiError && (
               <div
                 role="alert"
-                className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300"
+                className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-sm text-rose-300"
               >
                 {apiError}
               </div>
@@ -166,14 +188,14 @@ export function AddSeatsDialog({ event, onClose, onAdded }: AddSeatsDialogProps)
                 type="button"
                 onClick={onClose}
                 disabled={submitting}
-                className="flex-1 rounded-lg border border-slate-700 px-4 py-2.5 font-medium text-slate-200 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400/60 disabled:opacity-60"
+                className="flex-1 rounded-xl border border-white/10 bg-white/3 px-4 py-2.5 text-sm font-medium text-zinc-200 transition hover:border-white/20 hover:bg-white/8  focus:outline-none focus:ring-2 focus:ring-violet-500/50 disabled:opacity-60"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="flex-1 rounded-lg bg-indigo-500 px-4 py-2.5 font-semibold text-white hover:bg-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/60 disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex-1 rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-violet-600/25 transition hover:bg-violet-500 focus:outline-none focus:ring-2 focus:ring-violet-500/50 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {submitting ? 'Adding…' : 'Add seats'}
               </button>
