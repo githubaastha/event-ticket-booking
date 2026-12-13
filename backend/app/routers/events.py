@@ -107,3 +107,21 @@ def search_events(
         query = query.filter(Event.ticket_price <= max_price)
 
     return query.order_by(Event.starts_at.asc()).all()
+
+@router.put(
+    "/{event_id}",
+    response_model=EventResponse,
+    dependencies=[Depends(require_admin)],
+)
+def update_event(event_id: int, payload: EventCreate, db: Session = Depends(get_db)):
+    """Replace all fields of an event. Admin only."""
+    event = db.get(Event, event_id)
+    if event is None:
+        raise HTTPException(status_code=404, detail="Event not found")
+
+    for field, value in payload.model_dump().items():
+        setattr(event, field, value)
+
+    db.commit()
+    db.refresh(event)
+    return event
