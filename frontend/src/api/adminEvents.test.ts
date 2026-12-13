@@ -1,4 +1,4 @@
-import { createEvent, updateEvent } from './adminEvents'
+import { addSeats, createEvent, deleteEvent, updateEvent } from './adminEvents'
 import { request } from './client'
 import type { EventInput } from './types'
 
@@ -43,5 +43,35 @@ describe('updateEvent', () => {
     const updated = { id: 9, ...INPUT }
     vi.mocked(request).mockResolvedValue(updated)
     await expect(updateEvent(9, INPUT)).resolves.toBe(updated)
+  })
+})
+
+describe('deleteEvent', () => {
+  it('sends a DELETE to the event endpoint', async () => {
+    vi.mocked(request).mockResolvedValue(undefined)
+    await deleteEvent(9)
+    expect(request).toHaveBeenCalledWith('/api/events/9', { method: 'DELETE' })
+  })
+
+  it('resolves with nothing, because the backend answers 204', async () => {
+    vi.mocked(request).mockResolvedValue(undefined)
+    await expect(deleteEvent(9)).resolves.toBeUndefined()
+  })
+})
+
+describe('addSeats', () => {
+  it('posts the number of seats to the add-seats endpoint', async () => {
+    vi.mocked(request).mockResolvedValue({ id: 9, ...INPUT })
+    await addSeats(9, 25)
+    expect(request).toHaveBeenCalledWith('/api/events/9/add-seats', {
+      method: 'POST',
+      body: { seats: 25 },
+    })
+  })
+
+  it('returns the updated event', async () => {
+    const updated = { id: 9, ...INPUT, seats_available: 75 }
+    vi.mocked(request).mockResolvedValue(updated)
+    await expect(addSeats(9, 25)).resolves.toBe(updated)
   })
 })
