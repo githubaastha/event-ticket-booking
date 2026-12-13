@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
-
+import pytest
 from app.models import Booking, Event, User
 
 
@@ -648,3 +648,31 @@ def test_admin_can_add_seats_to_event(client, db_session, admin_headers):
 
     db_session.refresh(event)
     assert event.seats_available == 150
+
+@pytest.mark.parametrize("seats", [0, -5])
+def test_add_seats_with_non_positive_number_returns_422(
+    client, db_session, admin_headers, seats
+):
+    event = Event(
+        code=f"SEATS-BAD-{seats}",
+        name="Fixed Event",
+        venue="City Hall",
+        category="concert",
+        starts_at=datetime(2030, 1, 15, 18, 30, tzinfo=timezone.utc),
+        ticket_price=Decimal("500.00"),
+        seats_available=100,
+    )
+    db_session.add(event)
+    db_session.commit()
+    event_id = event.id
+
+    response = client.post(
+        f"/api/events/{event_id}/add-seats",
+        json={"seats": seats},
+        headers=admin_headers,
+    )
+
+    assert response.status_code == 422
+
+    db_session.refresh(event)
+    assert event.seats_available == 100
