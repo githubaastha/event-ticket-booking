@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
-from app.models import Event
+from app.models import Booking, BookingStatus, Event, User
 
 
 def test_user_can_book_tickets_and_seats_decrease(client, db_session):
@@ -34,3 +34,42 @@ def test_user_can_book_tickets_and_seats_decrease(client, db_session):
     assert response.status_code == 201
     db_session.refresh(event)
     assert event.seats_available == 98
+def test_booking_is_saved_with_user_event_tickets_and_total(client, db_session):
+    event = Event(
+        code="BOOK-002",
+        name="Recorded Event",
+        venue="City Hall",
+        category="concert",
+        starts_at=datetime.now(timezone.utc) + timedelta(days=30),
+        ticket_price=Decimal("500.00"),
+        seats_available=100,
+    )
+    db_session.add(event)
+    db_session.commit()
+    event_id = event.id
+
+    credentials = {"email": "recorder@example.com", "password": "StrongPass123"}
+    registered = client.post("/api/auth/register", json=credentials)
+    assert registered.status_code == 201
+    login = client.post("/api/auth/login", json=credentials)
+    assert login.status_code == 200
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    response = client.post(
+        f"/api/events/{event_id}/book",
+        json={"tickets": 2},
+        headers=headers,
+    )
+    assert response.status_code == 201
+
+    user = db_session.query(User).filter_by(email="recorder@example.com").one()
+    bookings = db_session.query(Booking).all()
+
+    assert len(bookings) == 1
+    booking = bookings[0]
+    assert booking.user_id == user.id
+    assert booking.event_id == event_id
+    assert booking.tickets == 2
+    assert booking.total_price == Decimal("1000.00")
+    assert booking.status == BookingStatus.CONFIRMED
+    assert booking.booked_at is not None
