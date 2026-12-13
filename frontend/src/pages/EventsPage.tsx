@@ -1,0 +1,82 @@
+import { useEffect, useState } from 'react'
+import { ApiError } from '../api/client'
+import { fetchEvents } from '../api/events'
+import type { EventItem } from '../api/types'
+import { EventCard } from '../components/EventCard'
+
+type State =
+  | { status: 'loading' }
+  | { status: 'error'; message: string }
+  | { status: 'ready'; events: EventItem[] }
+
+export function EventsPage() {
+  const [state, setState] = useState<State>({ status: 'loading' })
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    let cancelled = false
+    fetchEvents()
+      .then((events) => {
+        if (!cancelled) setState({ status: 'ready', events })
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return
+        const message =
+          error instanceof ApiError ? error.message : 'Something went wrong. Please try again.'
+        setState({ status: 'error', message })
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [attempt])
+
+  function retry() {
+    setState({ status: 'loading' })
+    setAttempt((value) => value + 1)
+  }
+
+  return (
+    <section>
+      <h1 className="text-3xl font-bold tracking-tight text-indigo-400">Events</h1>
+      <p className="mt-1 text-sm text-slate-400">Upcoming events you can book right now.</p>
+
+      <div className="mt-6">
+        {state.status === 'loading' && (
+          <p role="status" className="text-slate-400">
+            Loading events…
+          </p>
+        )}
+
+        {state.status === 'error' && (
+          <div className="space-y-3">
+            <div role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+              {state.message}
+            </div>
+            <button
+              type="button"
+              onClick={retry}
+              className="rounded-lg bg-indigo-500 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/60"
+            >
+              Try again
+            </button>
+          </div>
+        )}
+
+        {state.status === 'ready' && state.events.length === 0 && (
+          <div className="rounded-2xl border border-dashed border-slate-700 px-6 py-12 text-center">
+            <p className="text-lg font-medium text-slate-200">No upcoming events</p>
+            <p className="mt-1 text-sm text-slate-400">Check back soon for new events.</p>
+          </div>
+        )}
+
+        {state.status === 'ready' && state.events.length > 0 && (
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {state.events.map((event) => (
+              <EventCard key={event.id} event={event} />
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  )
+}

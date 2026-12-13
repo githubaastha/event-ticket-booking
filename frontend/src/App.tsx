@@ -3,6 +3,7 @@ import { RequireAuth } from './auth/RequireAuth'
 import { AppShell } from './components/AppShell'
 import { LoginPage } from './pages/LoginPage'
 import { RegisterPage } from './pages/RegisterPage'
+import { EventsPage } from './pages/EventsPage'
 
 // Temporary page bodies; each is replaced by a real page in a later step.
 function Placeholder({ title }: { title: string }) {
@@ -16,7 +17,7 @@ export default function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route element={<RequireAuth />}>
-          <Route path="/" element={<Placeholder title="Events" />} />
+          <Route path="/" element={<EventsPage />} />
           <Route path="/bookings" element={<Placeholder title="My Bookings" />} />
         </Route>
         <Route element={<RequireAuth role="admin" />}>
