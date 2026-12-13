@@ -1,3 +1,5 @@
+from datetime import datetime, timezone
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import update
 from sqlalchemy.orm import Session
@@ -26,6 +28,10 @@ def book_tickets(
     if event is None:
         raise HTTPException(status_code=404, detail="Event not found")
 
+    # An event that has already started cannot be booked.
+    if event.starts_at <= datetime.now(timezone.utc):
+        raise HTTPException(status_code=409, detail="Event has already started")
+
     # The price is read now, so later price changes never alter this booking.
     total_price = event.ticket_price * payload.tickets
 
@@ -35,8 +41,8 @@ def book_tickets(
         .values(seats_available=Event.seats_available - payload.tickets)
     )
 
-    
     if result.rowcount == 0:
+        # The WHERE check failed: not enough seats, so nothing was changed.
         db.rollback()
         raise HTTPException(status_code=409, detail="Not enough seats available")
 
