@@ -3,6 +3,8 @@ import { createEvent, updateEvent } from '../api/adminEvents'
 import { ApiError } from '../api/client'
 import { fetchEvents } from '../api/events'
 import type { EventInput, EventItem } from '../api/types'
+import { AddSeatsDialog } from '../components/AddSeatsDialog'
+import { DeleteEventDialog } from '../components/DeleteEventDialog'
 import { EventForm } from '../components/EventForm'
 import { formatStart } from '../domain/dates'
 import { formatMoney } from '../domain/money'
@@ -13,11 +15,13 @@ type State =
   | { status: 'ready'; events: EventItem[] }
 
 type FormMode = { kind: 'create' } | { kind: 'edit'; event: EventItem } | null
+type DialogMode = { kind: 'delete'; event: EventItem } | { kind: 'add-seats'; event: EventItem } | null
 
 export function AdminPage() {
   const [state, setState] = useState<State>({ status: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const [formMode, setFormMode] = useState<FormMode>(null)
+  const [dialogMode, setDialogMode] = useState<DialogMode>(null)
   const [notice, setNotice] = useState<string | null>(null)
 
   useEffect(() => {
@@ -42,6 +46,10 @@ export function AdminPage() {
     setAttempt((value) => value + 1)
   }
 
+  function refreshEvents() {
+    setAttempt((value) => value + 1)
+  }
+
   function openForm(mode: FormMode) {
     setNotice(null)
     setFormMode(mode)
@@ -57,7 +65,7 @@ export function AdminPage() {
       setNotice('Event created.')
     }
     setFormMode(null)
-    setAttempt((value) => value + 1) // refresh the list in the background
+    refreshEvents()
   }
 
   return (
@@ -150,19 +158,53 @@ export function AdminPage() {
                     <span>{`${event.seats_available} seats`}</span>
                   </p>
                 </div>
-                <button
-                  type="button"
-                  aria-label={`Edit ${event.name}`}
-                  onClick={() => openForm({ kind: 'edit', event })}
-                  className="rounded-lg border border-slate-700 px-4 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400/60"
-                >
-                  Edit
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    aria-label={`Add seats to ${event.name}`}
+                    onClick={() => setDialogMode({ kind: 'add-seats', event })}
+                    className="rounded-lg border border-slate-700 px-4 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400/60"
+                  >
+                    Add seats
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Edit ${event.name}`}
+                    onClick={() => openForm({ kind: 'edit', event })}
+                    className="rounded-lg border border-slate-700 px-4 py-2 text-sm font-medium text-slate-200 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400/60"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Delete ${event.name}`}
+                    onClick={() => setDialogMode({ kind: 'delete', event })}
+                    className="rounded-lg border border-red-500/40 px-4 py-2 text-sm font-medium text-red-300 hover:bg-red-500/10 focus:outline-none focus:ring-2 focus:ring-red-400/60"
+                  >
+                    Delete
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
         )}
       </div>
+
+      {dialogMode?.kind === 'delete' && (
+        <DeleteEventDialog
+          event={dialogMode.event}
+          onClose={() => setDialogMode(null)}
+          onDeleted={refreshEvents}
+        />
+      )}
+
+      {dialogMode?.kind === 'add-seats' && (
+        <AddSeatsDialog
+          event={dialogMode.event}
+          onClose={() => setDialogMode(null)}
+          onAdded={refreshEvents}
+        />
+      )}
     </section>
   )
 }

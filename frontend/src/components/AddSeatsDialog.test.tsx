@@ -69,6 +69,14 @@ describe('AddSeatsDialog', () => {
     expect(addSeats).not.toHaveBeenCalled()
   })
 
+  it('shows an error and does not call the API when the value is 0', async () => {
+    const { user } = renderDialog()
+    await user.type(input(), '0')
+    await user.click(submitButton())
+    expect(screen.getByText(/at least 1 seat/i)).toBeInTheDocument()
+    expect(addSeats).not.toHaveBeenCalled()
+  })
+
   it('adds the chosen number of seats', async () => {
     vi.mocked(addSeats).mockResolvedValue({ ...EVENT, seats_available: 75 })
     const { user } = renderDialog()
