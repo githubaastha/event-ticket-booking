@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from './auth/context'
 import { RequireAuth } from './auth/RequireAuth'
+import { LoginPage } from './pages/LoginPage'
+import { RegisterPage } from './pages/RegisterPage'
 
 function Page({ title, children }: { title: string; children?: ReactNode }) {
   return (
@@ -18,7 +20,8 @@ export default function App() {
   return (
     <main className="grid min-h-screen place-items-center bg-slate-950 text-slate-100">
       <Routes>
-        <Route path="/login" element={<Page title="Sign in" />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
         <Route element={<RequireAuth />}>
           <Route
             path="/"
