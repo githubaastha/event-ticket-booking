@@ -107,12 +107,21 @@ def cancel_booking(
     if event.starts_at <= datetime.now(timezone.utc):
         raise HTTPException(status_code=409, detail="Event has already started")
 
-    booking.status = BookingStatus.CANCELLED
-    # One atomic UPDATE returns the seats, in the same transaction as the status change.
+    # Flip confirmed -> cancelled in one atomic UPDATE. If no row changes, it was
+    # already cancelled, so the seats are not returned a second time.
+    result = db.execute(
+        update(Booking)
+        .where(Booking.id == booking_id, Booking.status == BookingStatus.CONFIRMED)
+        .values(status=BookingStatus.CANCELLED)
+    )
+    if result.rowcount == 0:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Booking is already cancelled")
+
     db.execute(
         update(Event)
         .where(Event.id == booking.event_id)
         .values(seats_available=Event.seats_available + booking.tickets)
     )
     db.commit()
-    return {"id": booking.id, "status": booking.status}
+    return {"id": booking_id, "status": BookingStatus.CANCELLED}
