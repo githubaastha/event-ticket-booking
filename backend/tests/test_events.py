@@ -619,3 +619,32 @@ def test_delete_event_with_bookings_returns_409(client, db_session, admin_header
     assert "bookings" in response.json()["detail"].lower()
     assert db_session.get(Event, event_id) is not None
     assert db_session.query(Booking).count() == 1
+
+def test_admin_can_add_seats_to_event(client, db_session, admin_headers):
+    event = Event(
+        code="SEATS-001",
+        name="Growing Event",
+        venue="City Hall",
+        category="concert",
+        starts_at=datetime(2030, 1, 15, 18, 30, tzinfo=timezone.utc),
+        ticket_price=Decimal("500.00"),
+        seats_available=100,
+    )
+    db_session.add(event)
+    db_session.commit()
+    event_id = event.id
+
+    response = client.post(
+        f"/api/events/{event_id}/add-seats",
+        json={"seats": 50},
+        headers=admin_headers,
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["id"] == event_id
+    assert body["code"] == "SEATS-001"
+    assert body["seats_available"] == 150
+
+    db_session.refresh(event)
+    assert event.seats_available == 150
