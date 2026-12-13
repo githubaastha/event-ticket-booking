@@ -570,3 +570,24 @@ def test_update_missing_event_returns_404(client, db_session, admin_headers):
 
     assert response.status_code == 404
     assert db_session.query(Event).count() == 0
+
+def test_admin_can_delete_event(client, db_session, admin_headers):
+    event = Event(
+        code="DEL-001",
+        name="Doomed Event",
+        venue="City Hall",
+        category="concert",
+        starts_at=datetime(2030, 1, 15, 18, 30, tzinfo=timezone.utc),
+        ticket_price=Decimal("500.00"),
+        seats_available=100,
+    )
+    db_session.add(event)
+    db_session.commit()
+    event_id = event.id
+
+    response = client.delete(f"/api/events/{event_id}", headers=admin_headers)
+
+    assert response.status_code == 204
+    assert response.content == b""
+    assert db_session.get(Event, event_id) is None
+    assert db_session.query(Event).count() == 0
