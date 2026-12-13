@@ -106,3 +106,35 @@ def test_booking_more_tickets_than_seats_returns_409(client, db_session):
     db_session.refresh(event)
     assert event.seats_available == 3
     assert db_session.query(Booking).count() == 0
+
+def test_booking_sold_out_event_returns_409(client, db_session):
+    event = Event(
+        code="BOOK-004",
+        name="Sold Out Event",
+        venue="City Hall",
+        category="concert",
+        starts_at=datetime.now(timezone.utc) + timedelta(days=30),
+        ticket_price=Decimal("500.00"),
+        seats_available=0,
+    )
+    db_session.add(event)
+    db_session.commit()
+    event_id = event.id
+
+    credentials = {"email": "late@example.com", "password": "StrongPass123"}
+    registered = client.post("/api/auth/register", json=credentials)
+    assert registered.status_code == 201
+    login = client.post("/api/auth/login", json=credentials)
+    assert login.status_code == 200
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    response = client.post(
+        f"/api/events/{event_id}/book",
+        json={"tickets": 1},
+        headers=headers,
+    )
+
+    assert response.status_code == 409
+    db_session.refresh(event)
+    assert event.seats_available == 0
+    assert db_session.query(Booking).count() == 0
