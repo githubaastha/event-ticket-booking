@@ -856,3 +856,9 @@ def test_add_seats_with_fractional_number_returns_422(
     assert response.status_code == 422
     db_session.refresh(event)
     assert event.seats_available == 100
+
+@pytest.mark.parametrize("path", ["/api/events", "/api/events/search"])
+def test_listing_and_search_without_token_return_401(client, path):
+    response = client.get(path)
+
+    assert response.status_code == 401
