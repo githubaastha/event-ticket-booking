@@ -431,3 +431,19 @@ def test_search_events_combines_filters_with_and(client, db_session):
         "MATCH-LATER",
     ]
 
+def test_search_with_min_price_above_max_price_returns_422(client):
+    credentials = {"email": "pricer@example.com", "password": "StrongPass123"}
+    registered = client.post("/api/auth/register", json=credentials)
+    assert registered.status_code == 201
+    login = client.post("/api/auth/login", json=credentials)
+    assert login.status_code == 200
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    response = client.get(
+        "/api/events/search",
+        params={"min_price": 500, "max_price": 100},
+        headers=headers,
+    )
+
+    assert response.status_code == 422
+    assert "min_price" in str(response.json()["detail"])
