@@ -554,3 +554,19 @@ def test_update_event_with_code_of_another_event_returns_409(
     db_session.refresh(second)
     assert second.code == "B-001"
     assert second.name == "Event B"
+
+def test_update_missing_event_returns_404(client, db_session, admin_headers):
+    payload = {
+        "code": "GHOST-001",
+        "name": "Ghost Event",
+        "venue": "City Hall",
+        "category": "concert",
+        "starts_at": "2030-01-15T18:30:00+00:00",
+        "ticket_price": "500.00",
+        "seats_available": 100,
+    }
+
+    response = client.put("/api/events/999999", json=payload, headers=admin_headers)
+
+    assert response.status_code == 404
+    assert db_session.query(Event).count() == 0
