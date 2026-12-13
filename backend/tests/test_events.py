@@ -297,5 +297,51 @@ def test_search_events_by_venue_is_case_insensitive_and_upcoming_only(client, db
     assert response.status_code == 200
     assert [event["code"] for event in response.json()] == ["VEN-SOONER", "VEN-LATER"]
 
+def test_search_events_by_date_range_includes_both_boundary_days(
+    client, db_session
+):
+    def make_event(code, starts_at):
+        return Event(
+            code=code,
+            name=f"Event {code}",
+            venue="City Hall",
+            category="concert",
+            starts_at=starts_at,
+            ticket_price=Decimal("500.00"),
+            seats_available=100,
+        )
+
+    utc = timezone.utc
+    db_session.add_all(
+        [
+            make_event("AFTER", datetime(2030, 7, 1, 0, 0, tzinfo=utc)),
+            make_event("LAST-DAY", datetime(2030, 6, 30, 23, 30, tzinfo=utc)),
+            make_event("BEFORE", datetime(2030, 5, 31, 23, 59, tzinfo=utc)),
+            make_event("INSIDE", datetime(2030, 6, 15, 12, 0, tzinfo=utc)),
+            make_event("FIRST-DAY", datetime(2030, 6, 1, 0, 0, tzinfo=utc)),
+        ]
+    )
+    db_session.commit()
+
+    credentials = {"email": "ranger@example.com", "password": "StrongPass123"}
+    registered = client.post("/api/auth/register", json=credentials)
+    assert registered.status_code == 201
+    login = client.post("/api/auth/login", json=credentials)
+    assert login.status_code == 200
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    response = client.get(
+        "/api/events/search",
+        params={"date_from": "2030-06-01", "date_to": "2030-06-30"},
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    assert [event["code"] for event in response.json()] == [
+        "FIRST-DAY",
+        "INSIDE",
+        "LAST-DAY",
+    ]
+
 
 
