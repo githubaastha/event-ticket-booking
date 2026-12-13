@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { ApiError } from '../api/client'
-import { fetchEvents } from '../api/events'
+import { fetchEvents, searchEvents } from '../api/events'
 import type { EventItem } from '../api/types'
 import { EventCard } from '../components/EventCard'
+import { EventFilters } from '../components/EventFilters'
+import { hasActiveFilters, type EventFilters as Filters } from '../domain/filters'
 
 type State =
   | { status: 'loading' }
@@ -11,11 +13,13 @@ type State =
 
 export function EventsPage() {
   const [state, setState] = useState<State>({ status: 'loading' })
+  const [query, setQuery] = useState<Filters | null>(null) // null means "show everything"
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     let cancelled = false
-    fetchEvents()
+    const load = query && hasActiveFilters(query) ? searchEvents(query) : fetchEvents()
+    load
       .then((events) => {
         if (!cancelled) setState({ status: 'ready', events })
       })
@@ -28,17 +32,35 @@ export function EventsPage() {
     return () => {
       cancelled = true
     }
-  }, [attempt])
+  }, [query, attempt])
+
+  function handleSearch(filters: Filters) {
+    setState({ status: 'loading' })
+    setQuery(filters)
+    setAttempt((value) => value + 1)
+  }
+
+  function handleReset() {
+    setState({ status: 'loading' })
+    setQuery(null)
+    setAttempt((value) => value + 1)
+  }
 
   function retry() {
     setState({ status: 'loading' })
     setAttempt((value) => value + 1)
   }
 
+  const filtered = query !== null && hasActiveFilters(query)
+
   return (
     <section>
       <h1 className="text-3xl font-bold tracking-tight text-indigo-400">Events</h1>
       <p className="mt-1 text-sm text-slate-400">Upcoming events you can book right now.</p>
+
+      <div className="mt-6">
+        <EventFilters onSearch={handleSearch} onReset={handleReset} disabled={state.status === 'loading'} />
+      </div>
 
       <div className="mt-6">
         {state.status === 'loading' && (
@@ -64,8 +86,17 @@ export function EventsPage() {
 
         {state.status === 'ready' && state.events.length === 0 && (
           <div className="rounded-2xl border border-dashed border-slate-700 px-6 py-12 text-center">
-            <p className="text-lg font-medium text-slate-200">No upcoming events</p>
-            <p className="mt-1 text-sm text-slate-400">Check back soon for new events.</p>
+            {filtered ? (
+              <>
+                <p className="text-lg font-medium text-slate-200">No events match your filters</p>
+                <p className="mt-1 text-sm text-slate-400">Try changing or clearing them.</p>
+              </>
+            ) : (
+              <>
+                <p className="text-lg font-medium text-slate-200">No upcoming events</p>
+                <p className="mt-1 text-sm text-slate-400">Check back soon for new events.</p>
+              </>
+            )}
           </div>
         )}
 
