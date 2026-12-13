@@ -55,7 +55,11 @@ def list_upcoming_events(db: Session = Depends(get_db)):
     response_model=list[EventResponse],
     dependencies=[Depends(get_current_user)],
 )
-def search_events(category: str | None = None, db: Session = Depends(get_db)):
+def search_events(
+    category: str | None = None,
+    name: str | None = None,
+    db: Session = Depends(get_db),
+):
     """Search upcoming events. Filters are optional and added one at a time."""
     now = datetime.now(timezone.utc)
     query = db.query(Event).filter(Event.starts_at > now)
@@ -63,5 +67,9 @@ def search_events(category: str | None = None, db: Session = Depends(get_db)):
     if category is not None:
         # Compare lowercase to lowercase so "%" and "_" stay plain characters.
         query = query.filter(func.lower(Event.category) == category.lower())
+
+    if name is not None:
+        # autoescape makes "%" and "_" in the search text plain characters.
+        query = query.filter(func.lower(Event.name).contains(name.lower(), autoescape=True))
 
     return query.order_by(Event.starts_at.asc()).all()
