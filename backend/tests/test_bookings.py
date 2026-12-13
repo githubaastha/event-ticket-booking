@@ -244,3 +244,84 @@ def test_booking_without_token_returns_401(client, db_session):
     db_session.refresh(event)
     assert event.seats_available == 100
     assert db_session.query(Booking).count() == 0
+
+def test_my_bookings_lists_only_own_bookings_newest_first(client, db_session):
+    starts_at = datetime(2030, 1, 15, 18, 30, tzinfo=timezone.utc)
+    event = Event(
+        code="MINE-001",
+        name="Listed Event",
+        venue="City Hall",
+        category="concert",
+        starts_at=starts_at,
+        ticket_price=Decimal("500.00"),
+        seats_available=100,
+    )
+    db_session.add(event)
+    db_session.commit()
+
+    def register_and_login(email):
+        credentials = {"email": email, "password": "StrongPass123"}
+        registered = client.post("/api/auth/register", json=credentials)
+        assert registered.status_code == 201
+        login = client.post("/api/auth/login", json=credentials)
+        assert login.status_code == 200
+        return {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    headers_a = register_and_login("a@example.com")
+    headers_b = register_and_login("b@example.com")
+    user_a = db_session.query(User).filter_by(email="a@example.com").one()
+    user_b = db_session.query(User).filter_by(email="b@example.com").one()
+
+    now = datetime.now(timezone.utc)
+    a_newer = Booking(
+        user_id=user_a.id,
+        event_id=event.id,
+        tickets=2,
+        total_price=Decimal("1000.00"),
+        booked_at=now - timedelta(days=1),
+    )
+    a_older = Booking(
+        user_id=user_a.id,
+        event_id=event.id,
+        tickets=1,
+        total_price=Decimal("500.00"),
+        booked_at=now - timedelta(days=2),
+    )
+    b_only = Booking(
+        user_id=user_b.id,
+        event_id=event.id,
+        tickets=3,
+        total_price=Decimal("1500.00"),
+        booked_at=now - timedelta(hours=1),
+    )
+    db_session.add_all([a_older, b_only, a_newer])
+    db_session.commit()
+
+    response_a = client.get("/api/bookings/me", headers=headers_a)
+    assert response_a.status_code == 200
+    items_a = response_a.json()
+    assert [item["id"] for item in items_a] == [a_newer.id, a_older.id]
+
+    first = items_a[0]
+    expected_fields = {
+        "id",
+        "event_id",
+        "event_name",
+        "event_starts_at",
+        "tickets",
+        "total_price",
+        "booked_at",
+        "status",
+    }
+    assert expected_fields <= set(first)
+    assert first["event_id"] == event.id
+    assert first["event_name"] == "Listed Event"
+    assert datetime.fromisoformat(first["event_starts_at"]) == starts_at
+    assert first["tickets"] == 2
+    assert Decimal(str(first["total_price"])) == Decimal("1000.00")
+    assert first["status"] == "confirmed"
+    assert first["booked_at"]
+
+    response_b = client.get("/api/bookings/me", headers=headers_b)
+    assert response_b.status_code == 200
+    assert [item["id"] for item in response_b.json()] == [b_only.id]
