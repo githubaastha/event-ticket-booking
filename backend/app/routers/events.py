@@ -122,6 +122,11 @@ def update_event(event_id: int, payload: EventCreate, db: Session = Depends(get_
     for field, value in payload.model_dump().items():
         setattr(event, field, value)
 
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        # The database's unique rule on the event code caught a duplicate.
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Event code already exists")
     db.refresh(event)
     return event
