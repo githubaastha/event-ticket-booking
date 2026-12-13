@@ -221,6 +221,43 @@ def test_search_events_by_category_returns_upcoming_matches_in_order(
         "CONC-LATER",
     ]
 
+def test_search_events_by_name_is_case_insensitive_and_upcoming_only(client, db_session):
+    def make_event(code, name, year):
+        return Event(
+            code=code,
+            name=name,
+            venue="City Hall",
+            category="concert",
+            starts_at=datetime(year, 1, 15, 18, 0, tzinfo=timezone.utc),
+            ticket_price=Decimal("500.00"),
+            seats_available=100,
+        )
 
-    
+    db_session.add_all(
+        [
+            make_event("NAME-LATER", "Winter Gala", 2031),
+            make_event("NAME-SOONER", "WINTER Concert", 2030),
+            make_event("NAME-OTHER", "Summer Fest", 2032),
+            make_event("NAME-PAST", "Winter Past", 2020),
+        ]
+    )
+    db_session.commit()
+
+    credentials = {"email": "searcher@example.com", "password": "StrongPass123"}
+    registered = client.post("/api/auth/register", json=credentials)
+    assert registered.status_code == 201
+    login = client.post("/api/auth/login", json=credentials)
+    assert login.status_code == 200
+    token = login.json()["access_token"]
+
+    response = client.get(
+        "/api/events/search",
+        params={"name": "winter"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 200
+    assert [event["code"] for event in response.json()] == ["NAME-SOONER", "NAME-LATER"]
+
+
 
