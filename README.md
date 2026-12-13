@@ -83,7 +83,38 @@ npm test
 
 ## Test report
 
-[TEST REPORT: paste the summary lines and coverage from the commands below]
+## Test report
+
+All tests pass on the final code.
+
+| Suite | Tests | Result |
+|---|---|---|
+| Backend (pytest) | 84 | all passing |
+| Frontend (Vitest) | 315 (in 31 test files) | all passing |
+
+### Backend coverage
+
+| Statements | Missed | Coverage |
+|---|---|---|
+| 347 | 26 | 93% |
+
+`seed_admin.py` is at 55%. The uncovered lines are the command-line part that reads the admin credentials from `.env`. The function it calls, `create_admin`, is tested directly.
+
+### Frontend coverage
+
+| Statements | Branches | Functions | Lines |
+|---|---|---|---|
+| 89.31% | 81.81% | 97.95% | 90.51% |
+
+By statements, the weakest files are `api/auth.ts` (50%), `BookingModal` (70%), `DeleteEventDialog` (71%), `CancelBookingDialog` (71%) and `AddSeatsDialog` (79%). Every other file is at 80% or higher.
+
+### Test notes
+
+- Every backend rule was written as a failing test first, then made to pass. The commit history shows the red and green steps.
+- Backend tests use a separate database, `event_booking_test`, with fresh tables for every test.
+- A concurrency test sends two booking requests at the same moment for the last seat, each with its own database session, and expects exactly one 201 and one 409.
+- The backend suite takes about two minutes, because the tests register and log in real users and run real bcrypt hashing.
+- Vitest uses a 15-second test timeout, because the form tests type character by character and ran slowly when many files ran in parallel.
 
 ```powershell
 cd backend
