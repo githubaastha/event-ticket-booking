@@ -1,5 +1,7 @@
 import { getToken } from './token'
 
+const VALUE_ERROR_PREFIX = 'Value error, '
+
 /** Error thrown for any failed API call. status 0 means the server was unreachable. */
 export class ApiError extends Error {
   readonly status: number
@@ -30,15 +32,21 @@ function buildUrl(path: string, query?: Record<string, QueryValue>): string {
   return queryString ? `${path}?${queryString}` : path
 }
 
-/** FastAPI returns {"detail": "..."} or, for 422, {"detail": [{"msg": "..."}]}. */
+/**
+ * FastAPI returns {"detail": "..."} for most errors and, for 422 validation errors,
+ * {"detail": [{"msg": "Value error, ..."}]}. Show the first usable message of a list,
+ * without the "Value error, " prefix that Pydantic adds to custom validators.
+ */
 function extractMessage(payload: unknown, status: number): string {
   const detail = (payload as { detail?: unknown } | null)?.detail
   if (typeof detail === 'string') return detail
   if (Array.isArray(detail)) {
-    const messages = detail
-      .map((item) => (typeof item?.msg === 'string' ? item.msg : null))
-      .filter((msg): msg is string => msg !== null)
-    if (messages.length > 0) return messages.join('; ')
+    const first = detail
+      .map((item) => (item as { msg?: unknown } | null)?.msg)
+      .find((msg): msg is string => typeof msg === 'string' && msg.length > 0)
+    if (first) {
+      return first.startsWith(VALUE_ERROR_PREFIX) ? first.slice(VALUE_ERROR_PREFIX.length) : first
+    }
   }
   return `Request failed (${status})`
 }
