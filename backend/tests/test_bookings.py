@@ -512,3 +512,40 @@ def test_cancel_missing_booking_returns_404(client):
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Booking not found"
+
+def test_cancel_booking_without_token_returns_401(client, db_session):
+    event = Event(
+        code="CANCEL-003",
+        name="Protected Event",
+        venue="City Hall",
+        category="concert",
+        starts_at=datetime.now(timezone.utc) + timedelta(days=30),
+        ticket_price=Decimal("500.00"),
+        seats_available=98,  # 100 seats minus the 2 already booked
+    )
+    db_session.add(event)
+    db_session.commit()
+    event_id = event.id
+
+    credentials = {"email": "owner@example.com", "password": "StrongPass123"}
+    registered = client.post("/api/auth/register", json=credentials)
+    assert registered.status_code == 201
+    owner = db_session.query(User).filter_by(email="owner@example.com").one()
+
+    booking = Booking(
+        user_id=owner.id,
+        event_id=event_id,
+        tickets=2,
+        total_price=Decimal("1000.00"),
+    )
+    db_session.add(booking)
+    db_session.commit()
+    booking_id = booking.id
+
+    response = client.post(f"/api/bookings/{booking_id}/cancel")
+
+    assert response.status_code == 401
+    db_session.refresh(booking)
+    assert booking.status == BookingStatus.CONFIRMED
+    db_session.refresh(event)
+    assert event.seats_available == 98
