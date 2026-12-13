@@ -19,8 +19,20 @@ function Availability({ event }: { event: EventItem }) {
   )
 }
 
+const BLOCKED_TITLE = {
+  started: 'This event has already started',
+  sold_out: 'This event is sold out',
+} as const
+
+interface EventCardProps {
+  event: EventItem
+  onBook: (event: EventItem) => void
+}
+
 /** One event in the dashboard grid. */
-export function EventCard({ event }: { event: EventItem }) {
+export function EventCard({ event, onBook }: EventCardProps) {
+  const reason = bookingBlockedReason(event)
+
   return (
     <li className="flex flex-col gap-4 rounded-2xl border border-slate-800 bg-slate-900/60 p-5 shadow-lg shadow-black/20 transition hover:border-slate-700">
       <div className="flex items-start justify-between gap-3">
@@ -42,9 +54,21 @@ export function EventCard({ event }: { event: EventItem }) {
         </p>
       </div>
 
-      <div className="mt-auto flex items-center justify-between gap-3 border-t border-slate-800 pt-4">
-        <span className="text-lg font-bold text-white">{formatMoney(event.ticket_price)}</span>
-        <Availability event={event} />
+      <div className="mt-auto space-y-3 border-t border-slate-800 pt-4">
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-lg font-bold text-white">{formatMoney(event.ticket_price)}</span>
+          <Availability event={event} />
+        </div>
+        <button
+          type="button"
+          aria-label={`Book tickets for ${event.name}`}
+          title={reason ? BLOCKED_TITLE[reason] : undefined}
+          disabled={reason !== null}
+          onClick={() => onBook(event)}
+          className="w-full rounded-lg bg-indigo-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/60 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500"
+        >
+          Book tickets
+        </button>
       </div>
     </li>
   )

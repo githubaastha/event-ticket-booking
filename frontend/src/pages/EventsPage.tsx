@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ApiError } from '../api/client'
 import { fetchEvents, searchEvents } from '../api/events'
 import type { EventItem } from '../api/types'
+import { BookingModal } from '../components/BookingModal'
 import { EventCard } from '../components/EventCard'
 import { EventFilters } from '../components/EventFilters'
 import { hasActiveFilters, type EventFilters as Filters } from '../domain/filters'
@@ -15,6 +16,7 @@ export function EventsPage() {
   const [state, setState] = useState<State>({ status: 'loading' })
   const [query, setQuery] = useState<Filters | null>(null) // null means "show everything"
   const [attempt, setAttempt] = useState(0)
+  const [booking, setBooking] = useState<EventItem | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -48,6 +50,11 @@ export function EventsPage() {
 
   function retry() {
     setState({ status: 'loading' })
+    setAttempt((value) => value + 1)
+  }
+
+  // Refresh seat counts in the background: no loading state, so the list and the modal stay put.
+  function handleBooked() {
     setAttempt((value) => value + 1)
   }
 
@@ -103,11 +110,20 @@ export function EventsPage() {
         {state.status === 'ready' && state.events.length > 0 && (
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {state.events.map((event) => (
-              <EventCard key={event.id} event={event} />
+              <EventCard key={event.id} event={event} onBook={setBooking} />
             ))}
           </ul>
         )}
       </div>
+
+      {booking && (
+        <BookingModal
+          key={booking.id}
+          event={booking}
+          onClose={() => setBooking(null)}
+          onBooked={handleBooked}
+        />
+      )}
     </section>
   )
 }
