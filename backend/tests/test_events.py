@@ -1,7 +1,8 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 from app.models import Event
+
 
 
 def test_admin_can_create_event(client, db_session, admin_headers):  # <- swap admin_headers for your helper
@@ -141,4 +142,39 @@ def test_create_event_with_negative_price_returns_422(client, db_session, admin_
 
     assert response.status_code == 422
     assert db_session.query(Event).count() == 0
+
+def test_list_events_returns_only_upcoming_sorted_by_start(client, db_session):
+    now = datetime.now(timezone.utc)
+
+    def make_event(code, starts_at):
+        return Event(
+            code=code,
+            name=f"Event {code}",
+            venue="City Hall",
+            category="concert",
+            starts_at=starts_at,
+            ticket_price=Decimal("500.00"),
+            seats_available=100,
+        )
+
+    db_session.add_all(
+        [
+            make_event("LATER", now + timedelta(days=30)),
+            make_event("PAST", now - timedelta(days=1)),
+            make_event("SOONER", now + timedelta(days=10)),
+        ]
+    )
+    db_session.commit()
+
+    credentials = {"email": "lister@example.com", "password": "StrongPass123"}
+    registered = client.post("/api/auth/register", json=credentials)
+    assert registered.status_code == 201
+    login = client.post("/api/auth/login", json=credentials)
+    assert login.status_code == 200
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    response = client.get("/api/events", headers=headers)
+
+    assert response.status_code == 200
+    assert [event["code"] for event in response.json()] == ["SOONER", "LATER"]
 
