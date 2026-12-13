@@ -72,6 +72,11 @@ def search_events(
             status_code=422,
             detail="min_price cannot be greater than max_price",
         )
+    if date_from is not None and date_to is not None and date_from > date_to:
+        raise HTTPException(
+            status_code=422,
+            detail="date_from cannot be after date_to",
+        )
     query = db.query(Event).filter(Event.starts_at > now)
 
     if category is not None:
