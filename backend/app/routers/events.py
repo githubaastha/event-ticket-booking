@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -46,3 +47,21 @@ def list_upcoming_events(db: Session = Depends(get_db)):
         .order_by(Event.starts_at.asc())
         .all()
     )
+
+
+# Keep /search above any route with a path parameter such as /{event_id}.
+@router.get(
+    "/search",
+    response_model=list[EventResponse],
+    dependencies=[Depends(get_current_user)],
+)
+def search_events(category: str | None = None, db: Session = Depends(get_db)):
+    """Search upcoming events. Filters are optional and added one at a time."""
+    now = datetime.now(timezone.utc)
+    query = db.query(Event).filter(Event.starts_at > now)
+
+    if category is not None:
+        # Compare lowercase to lowercase so "%" and "_" stay plain characters.
+        query = query.filter(func.lower(Event.category) == category.lower())
+
+    return query.order_by(Event.starts_at.asc()).all()
