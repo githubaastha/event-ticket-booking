@@ -7,6 +7,7 @@ app = FastAPI()
 app.include_router(auth.router)
 app.include_router(events.router)
 app.include_router(bookings.router)
+app.include_router(bookings.me_router)
 app.include_router(admin.router)
 
 

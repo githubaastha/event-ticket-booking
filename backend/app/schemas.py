@@ -3,6 +3,8 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
+from app.models import BookingStatus
+
 
 class RegisterRequest(BaseModel):
     email: EmailStr
@@ -47,3 +49,13 @@ class BookRequest(BaseModel):
 class BookingResponse(BaseModel):
     event_id: int
     tickets: int
+
+class MyBookingResponse(BaseModel):
+    id: int
+    event_id: int
+    event_name: str
+    event_starts_at: datetime
+    tickets: int
+    total_price: Decimal
+    booked_at: datetime
+    status: BookingStatus

@@ -2,14 +2,15 @@ from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import update
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db
 from app.dependencies import get_current_user
 from app.models import Booking, Event, User
-from app.schemas import BookingResponse, BookRequest
+from app.schemas import BookingResponse, BookRequest, MyBookingResponse
 
 router = APIRouter(prefix="/api/events", tags=["bookings"])
+me_router = APIRouter(prefix="/api/bookings", tags=["bookings"])
 
 
 @router.post(
@@ -56,3 +57,31 @@ def book_tickets(
     )
     db.commit()
     return {"event_id": event_id, "tickets": payload.tickets}
+
+
+@me_router.get("/me", response_model=list[MyBookingResponse])
+def my_bookings(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """List the logged-in user's own bookings, newest first."""
+    bookings = (
+        db.query(Booking)
+        .options(joinedload(Booking.event))
+        .filter(Booking.user_id == current_user.id)
+        .order_by(Booking.booked_at.desc(), Booking.id.desc())
+        .all()
+    )
+    return [
+        {
+            "id": booking.id,
+            "event_id": booking.event_id,
+            "event_name": booking.event.name,
+            "event_starts_at": booking.event.starts_at,
+            "tickets": booking.tickets,
+            "total_price": booking.total_price,
+            "booked_at": booking.booked_at,
+            "status": booking.status,
+        }
+        for booking in bookings
+    ]
