@@ -29,11 +29,17 @@ def book_tickets(
     # The price is read now, so later price changes never alter this booking.
     total_price = event.ticket_price * payload.tickets
 
-    db.execute(
+    result = db.execute(
         update(Event)
         .where(Event.id == event_id, Event.seats_available >= payload.tickets)
         .values(seats_available=Event.seats_available - payload.tickets)
     )
+
+    
+    if result.rowcount == 0:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Not enough seats available")
+
     db.add(
         Booking(
             user_id=current_user.id,
