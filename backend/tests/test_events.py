@@ -862,3 +862,4 @@ def test_listing_and_search_without_token_return_401(client, path):
     response = client.get(path)
 
     assert response.status_code == 401
+
