@@ -458,3 +458,44 @@ def test_cancel_booking_after_event_started_returns_409(client, db_session):
     db_session.refresh(event)
     assert booking.status == BookingStatus.CONFIRMED
     assert event.seats_available == 98
+
+def test_cancelling_a_booking_twice_returns_409_and_seats_once(client, db_session):
+    credentials = {"email": "twice@example.com", "password": "StrongPass123"}
+    registered = client.post("/api/auth/register", json=credentials)
+    assert registered.status_code == 201
+    login = client.post("/api/auth/login", json=credentials)
+    assert login.status_code == 200
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    user = db_session.query(User).filter_by(email=credentials["email"]).one()
+    event = Event(
+        code="CANCEL-TWICE",
+        name="Future Concert",
+        venue="City Hall",
+        category="concert",
+        starts_at=datetime(2030, 1, 15, 18, 0, tzinfo=timezone.utc),
+        ticket_price=Decimal("500.00"),
+        seats_available=98,
+    )
+    db_session.add(event)
+    db_session.commit()
+
+    booking = Booking(
+        user_id=user.id,
+        event_id=event.id,
+        tickets=2,
+        total_price=Decimal("1000.00"),
+    )
+    db_session.add(booking)
+    db_session.commit()
+
+    first = client.post(f"/api/bookings/{booking.id}/cancel", headers=headers)
+    assert first.status_code == 200
+
+    second = client.post(f"/api/bookings/{booking.id}/cancel", headers=headers)
+
+    assert second.status_code == 409
+    assert "already" in second.json()["detail"].lower()
+
+    db_session.refresh(event)
+    assert event.seats_available == 100
