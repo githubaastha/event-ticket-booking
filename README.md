@@ -16,7 +16,31 @@ A full-stack event ticket booking app built for the Incubyte TDD kata. Users can
 
 ## Screenshots
 
-[SCREENSHOTS: add the images from docs/screenshots/ here]
+### Sign up and sign in
+
+![Register with live password checklist](docs/screenshots/04-register.png)
+![Sign in](docs/screenshots/02-login.png)
+
+### Browse, search and book
+
+![Upcoming events](docs/screenshots/01-events.png)
+![Search and filters](docs/screenshots/05-search-filters.png)
+![Booking dialog](docs/screenshots/06-booking-dialog.png)
+![Booking success message](docs/screenshots/07-booking-success.png)
+![Empty search result](docs/screenshots/08-empty-state.png)
+
+### My bookings
+
+![My Bookings with Cancel button](docs/screenshots/03-my-bookings.png)
+
+### Admin
+
+![Edit event](docs/screenshots/10-admin-edit.png)
+![Add seats](docs/screenshots/09-admin-add-seats.png)
+
+### Responsive layout
+
+<img src="docs/screenshots/11-mobile-view.png" alt="Events on a phone" width="260">
 
 ## Setup
 
@@ -80,8 +104,6 @@ python -m pytest -q
 cd frontend
 npm test
 ```
-
-## Test report
 
 ## Test report
 
