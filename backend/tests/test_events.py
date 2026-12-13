@@ -344,4 +344,47 @@ def test_search_events_by_date_range_includes_both_boundary_days(
     ]
 
 
+def test_search_events_by_price_range_is_inclusive_and_upcoming_only(client, db_session):
+    def make_event(code, price, year):
+        return Event(
+            code=code,
+            name="Some Event",
+            venue="City Hall",
+            category="concert",
+            starts_at=datetime(year, 1, 15, 18, 0, tzinfo=timezone.utc),
+            ticket_price=Decimal(price),
+            seats_available=100,
+        )
+
+    db_session.add_all(
+        [
+            make_event("PRICE-MID", "500.00", 2032),
+            make_event("PRICE-MIN", "100.00", 2031),
+            make_event("PRICE-MAX", "1000.00", 2030),
+            make_event("PRICE-CHEAP", "99.99", 2033),
+            make_event("PRICE-PRICEY", "1000.01", 2034),
+        ]
+    )
+    db_session.commit()
+
+    credentials = {"email": "price-searcher@example.com", "password": "StrongPass123"}
+    registered = client.post("/api/auth/register", json=credentials)
+    assert registered.status_code == 201
+    login = client.post("/api/auth/login", json=credentials)
+    assert login.status_code == 200
+    token = login.json()["access_token"]
+
+    response = client.get(
+        "/api/events/search",
+        params={"min_price": "100", "max_price": "1000"},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 200
+    assert [event["code"] for event in response.json()] == [
+        "PRICE-MAX",
+        "PRICE-MIN",
+        "PRICE-MID",
+    ]
+
 
