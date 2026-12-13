@@ -58,6 +58,7 @@ def list_upcoming_events(db: Session = Depends(get_db)):
 def search_events(
     category: str | None = None,
     name: str | None = None,
+    venue: str | None = None,
     db: Session = Depends(get_db),
 ):
     """Search upcoming events. Filters are optional and added one at a time."""
@@ -71,5 +72,8 @@ def search_events(
     if name is not None:
         # autoescape makes "%" and "_" in the search text plain characters.
         query = query.filter(func.lower(Event.name).contains(name.lower(), autoescape=True))
+
+    if venue is not None:
+        query = query.filter(func.lower(Event.venue).contains(venue.lower(), autoescape=True))
 
     return query.order_by(Event.starts_at.asc()).all()
