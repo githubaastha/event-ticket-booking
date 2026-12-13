@@ -4,6 +4,15 @@ import pytest
 
 from app.models import Booking, BookingStatus, Event, User
 
+import threading
+from concurrent.futures import ThreadPoolExecutor
+
+from fastapi.testclient import TestClient
+from sqlalchemy.orm import sessionmaker
+
+from app.database import get_db
+from app.main import app as fastapi_app
+
 
 def test_user_can_book_tickets_and_seats_decrease(client, db_session):
     event = Event(
@@ -549,3 +558,65 @@ def test_cancel_booking_without_token_returns_401(client, db_session):
     assert booking.status == BookingStatus.CONFIRMED
     db_session.refresh(event)
     assert event.seats_available == 98
+
+def test_two_users_booking_last_seat_only_one_succeeds(client, db_session):
+    event = Event(
+        code="RACE-001",
+        name="Last Seat Event",
+        venue="City Hall",
+        category="concert",
+        starts_at=datetime.now(timezone.utc) + timedelta(days=30),
+        ticket_price=Decimal("500.00"),
+        seats_available=1,
+    )
+    db_session.add(event)
+    db_session.commit()
+    event_id = event.id
+
+    def register_and_login(email):
+        credentials = {"email": email, "password": "StrongPass123"}
+        registered = client.post("/api/auth/register", json=credentials)
+        assert registered.status_code == 201
+        login = client.post("/api/auth/login", json=credentials)
+        assert login.status_code == 200
+        return {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    headers_a = register_and_login("racer-a@example.com")
+    headers_b = register_and_login("racer-b@example.com")
+
+    # Each request gets its own session, so the two requests really compete
+    # in the database instead of sharing one session.
+    session_factory = sessionmaker(bind=db_session.get_bind())
+
+    def own_session_per_request():
+        session = session_factory()
+        try:
+            yield session
+        finally:
+            session.close()
+
+    previous_override = fastapi_app.dependency_overrides.get(get_db)
+    fastapi_app.dependency_overrides[get_db] = own_session_per_request
+
+    barrier = threading.Barrier(2)
+
+    def book(headers):
+        thread_client = TestClient(fastapi_app)
+        barrier.wait(timeout=10)  # both threads send at the same moment
+        return thread_client.post(
+            f"/api/events/{event_id}/book",
+            json={"tickets": 1},
+            headers=headers,
+        )
+
+    try:
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            futures = [pool.submit(book, headers_a), pool.submit(book, headers_b)]
+            responses = [future.result() for future in futures]
+    finally:
+        fastapi_app.dependency_overrides[get_db] = previous_override
+
+    assert sorted(response.status_code for response in responses) == [201, 409]
+    db_session.refresh(event)
+    assert event.seats_available == 0
+    assert db_session.query(Booking).count() == 1
