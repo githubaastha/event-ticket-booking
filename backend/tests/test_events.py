@@ -465,3 +465,51 @@ def test_search_with_date_from_after_date_to_returns_422(client):
 
     assert response.status_code == 422
     assert "date_from" in response.json()["detail"]
+
+def test_admin_can_update_event(client, db_session, admin_headers):
+    event = Event(
+        code="UPD-001",
+        name="Old Name",
+        venue="City Hall",
+        category="concert",
+        starts_at=datetime(2030, 1, 15, 18, 30, tzinfo=timezone.utc),
+        ticket_price=Decimal("500.00"),
+        seats_available=100,
+    )
+    db_session.add(event)
+    db_session.commit()
+
+    payload = {
+        "code": "UPD-001",
+        "name": "New Name",
+        "venue": "Town Square",
+        "category": "theatre",
+        "starts_at": "2031-02-20T19:00:00+00:00",
+        "ticket_price": "750.00",
+        "seats_available": 80,
+    }
+
+    response = client.put(
+        f"/api/events/{event.id}", json=payload, headers=admin_headers
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["id"] == event.id
+    assert body["code"] == "UPD-001"
+    assert body["name"] == "New Name"
+    assert body["venue"] == "Town Square"
+    assert body["category"] == "theatre"
+    assert body["seats_available"] == 80
+    assert Decimal(str(body["ticket_price"])) == Decimal("750.00")
+    assert datetime.fromisoformat(body["starts_at"]) == datetime(
+        2031, 2, 20, 19, 0, tzinfo=timezone.utc
+    )
+
+    db_session.refresh(event)
+    assert event.name == "New Name"
+    assert event.venue == "Town Square"
+    assert event.category == "theatre"
+    assert event.ticket_price == Decimal("750.00")
+    assert event.seats_available == 80
+    assert event.starts_at == datetime(2031, 2, 20, 19, 0, tzinfo=timezone.utc)
