@@ -499,3 +499,16 @@ def test_cancelling_a_booking_twice_returns_409_and_seats_once(client, db_sessio
 
     db_session.refresh(event)
     assert event.seats_available == 100
+
+def test_cancel_missing_booking_returns_404(client):
+    credentials = {"email": "nobooking@example.com", "password": "StrongPass123"}
+    registered = client.post("/api/auth/register", json=credentials)
+    assert registered.status_code == 201
+    login = client.post("/api/auth/login", json=credentials)
+    assert login.status_code == 200
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    response = client.post("/api/bookings/999999/cancel", headers=headers)
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Booking not found"
