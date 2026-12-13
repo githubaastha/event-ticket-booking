@@ -830,3 +830,29 @@ def test_event_changes_without_token_return_401(
     db_session.refresh(event)  # raises an error if the event was deleted
     assert event.name == "Locked Event"
     assert event.seats_available == 100
+
+def test_add_seats_with_fractional_number_returns_422(
+    client, db_session, admin_headers
+):
+    event = Event(
+        code="FRAC-001",
+        name="Fixed Event",
+        venue="City Hall",
+        category="concert",
+        starts_at=datetime(2030, 1, 15, 18, 30, tzinfo=timezone.utc),
+        ticket_price=Decimal("500.00"),
+        seats_available=100,
+    )
+    db_session.add(event)
+    db_session.commit()
+    event_id = event.id
+
+    response = client.post(
+        f"/api/events/{event_id}/add-seats",
+        json={"seats": 1.5},
+        headers=admin_headers,
+    )
+
+    assert response.status_code == 422
+    db_session.refresh(event)
+    assert event.seats_available == 100
