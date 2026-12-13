@@ -676,3 +676,9 @@ def test_add_seats_with_non_positive_number_returns_422(
 
     db_session.refresh(event)
     assert event.seats_available == 100
+
+def test_delete_missing_event_returns_404(client, admin_headers):
+    response = client.delete("/api/events/999999", headers=admin_headers)
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Event not found"
