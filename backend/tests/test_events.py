@@ -682,3 +682,13 @@ def test_delete_missing_event_returns_404(client, admin_headers):
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Event not found"
+
+def test_add_seats_to_missing_event_returns_404(client, admin_headers):
+    response = client.post(
+        "/api/events/999999/add-seats",
+        json={"seats": 10},
+        headers=admin_headers,
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Event not found"
