@@ -85,6 +85,8 @@ def my_bookings(
         }
         for booking in bookings
     ]
+
+
 @me_router.post("/{booking_id}/cancel", response_model=CancelResponse)
 def cancel_booking(
     booking_id: int,
@@ -99,6 +101,11 @@ def cancel_booking(
     # Only the user who made the booking may cancel it.
     if booking.user_id != current_user.id:
         raise HTTPException(status_code=403, detail="You can only cancel your own bookings")
+
+    # Cancelling is only allowed before the event starts.
+    event = db.get(Event, booking.event_id)
+    if event.starts_at <= datetime.now(timezone.utc):
+        raise HTTPException(status_code=409, detail="Event has already started")
 
     booking.status = BookingStatus.CANCELLED
     # One atomic UPDATE returns the seats, in the same transaction as the status change.
