@@ -1,5 +1,4 @@
-from datetime import datetime, timezone
-
+from datetime import date, datetime, time, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
@@ -59,6 +58,8 @@ def search_events(
     category: str | None = None,
     name: str | None = None,
     venue: str | None = None,
+    date_from: date | None = None,
+    date_to: date | None = None,
     db: Session = Depends(get_db),
 ):
     """Search upcoming events. Filters are optional and added one at a time."""
@@ -75,5 +76,15 @@ def search_events(
 
     if venue is not None:
         query = query.filter(func.lower(Event.venue).contains(venue.lower(), autoescape=True))
+
+    if date_from is not None:
+        # From the very start of that day, in UTC.
+        start = datetime.combine(date_from, time.min, tzinfo=timezone.utc)
+        query = query.filter(Event.starts_at >= start)
+
+    if date_to is not None:
+        # Up to the end of that day: stop before midnight of the next day.
+        end = datetime.combine(date_to + timedelta(days=1), time.min, tzinfo=timezone.utc)
+        query = query.filter(Event.starts_at < end)
 
     return query.order_by(Event.starts_at.asc()).all()
