@@ -8,6 +8,7 @@ from app.database import get_db
 from app.dependencies import get_current_user, require_admin
 from app.models import Event
 from app.schemas import EventCreate, EventResponse
+from decimal import Decimal
 
 router = APIRouter(prefix="/api/events", tags=["events"])
 
@@ -60,6 +61,8 @@ def search_events(
     venue: str | None = None,
     date_from: date | None = None,
     date_to: date | None = None,
+    min_price: Decimal | None = None,
+    max_price: Decimal | None = None,
     db: Session = Depends(get_db),
 ):
     """Search upcoming events. Filters are optional and added one at a time."""
@@ -86,5 +89,11 @@ def search_events(
         # Up to the end of that day: stop before midnight of the next day.
         end = datetime.combine(date_to + timedelta(days=1), time.min, tzinfo=timezone.utc)
         query = query.filter(Event.starts_at < end)
+
+    if min_price is not None:
+        query = query.filter(Event.ticket_price >= min_price)
+
+    if max_price is not None:
+        query = query.filter(Event.ticket_price <= max_price)
 
     return query.order_by(Event.starts_at.asc()).all()
