@@ -177,3 +177,22 @@ def test_me_returns_user_role(client):
     )
 
     assert response.json()["role"] == "user"
+
+@pytest.mark.parametrize(
+    "password",
+    [
+        "Ab1!xyz",    # too short (7 characters)
+        "ABCDEFG1!",  # no lowercase letter
+        "abcdefg1!",  # no capital letter
+        "Abcdefgh!",  # no number
+        "Abcdefgh1",  # no symbol
+    ],
+)
+def test_register_rejects_weak_password(client, db_session, password):
+    response = client.post(
+        "/api/auth/register",
+        json={"email": "weak@example.com", "password": password},
+    )
+
+    assert response.status_code == 422
+    assert db_session.query(User).filter_by(email="weak@example.com").count() == 0
