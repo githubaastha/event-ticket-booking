@@ -1,8 +1,7 @@
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
-from app.models import Event
-
+from app.models import Booking, Event, User
 
 
 def test_admin_can_create_event(client, db_session, admin_headers):  # <- swap admin_headers for your helper
@@ -591,3 +590,32 @@ def test_admin_can_delete_event(client, db_session, admin_headers):
     assert response.content == b""
     assert db_session.get(Event, event_id) is None
     assert db_session.query(Event).count() == 0
+
+
+def test_delete_event_with_bookings_returns_409(client, db_session, admin_headers):
+    user = User(email="booker@example.com", hashed_password="hash")
+    event = Event(
+        code="DEL-002",
+        name="Booked Event",
+        venue="City Hall",
+        category="concert",
+        starts_at=datetime(2030, 1, 15, 18, 30, tzinfo=timezone.utc),
+        ticket_price=Decimal("500.00"),
+        seats_available=98,
+    )
+    booking = Booking(
+        user=user,
+        event=event,
+        tickets=2,
+        total_price=Decimal("1000.00"),
+    )
+    db_session.add_all([user, event, booking])
+    db_session.commit()
+    event_id = event.id
+
+    response = client.delete(f"/api/events/{event_id}", headers=admin_headers)
+
+    assert response.status_code == 409
+    assert "bookings" in response.json()["detail"].lower()
+    assert db_session.get(Event, event_id) is not None
+    assert db_session.query(Booking).count() == 1
