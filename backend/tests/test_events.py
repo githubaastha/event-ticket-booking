@@ -513,3 +513,44 @@ def test_admin_can_update_event(client, db_session, admin_headers):
     assert event.ticket_price == Decimal("750.00")
     assert event.seats_available == 80
     assert event.starts_at == datetime(2031, 2, 20, 19, 0, tzinfo=timezone.utc)
+
+
+def test_update_event_with_code_of_another_event_returns_409(
+    client, db_session, admin_headers
+):
+    def make_event(code, name):
+        return Event(
+            code=code,
+            name=name,
+            venue="City Hall",
+            category="concert",
+            starts_at=datetime(2030, 1, 15, 18, 30, tzinfo=timezone.utc),
+            ticket_price=Decimal("500.00"),
+            seats_available=100,
+        )
+
+    first = make_event("A-001", "Event A")
+    second = make_event("B-001", "Event B")
+    db_session.add_all([first, second])
+    db_session.commit()
+
+    payload = {
+        "code": "A-001",
+        "name": "Renamed B",
+        "venue": "Town Square",
+        "category": "theatre",
+        "starts_at": "2031-02-20T19:00:00+00:00",
+        "ticket_price": "750.00",
+        "seats_available": 80,
+    }
+
+    response = client.put(
+        f"/api/events/{second.id}", json=payload, headers=admin_headers
+    )
+
+    assert response.status_code == 409
+    assert "already" in response.json()["detail"].lower()
+
+    db_session.refresh(second)
+    assert second.code == "B-001"
+    assert second.name == "Event B"
