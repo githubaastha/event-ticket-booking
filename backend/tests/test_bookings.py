@@ -205,3 +205,42 @@ def test_booking_past_event_returns_409(client, db_session):
     db_session.refresh(event)
     assert event.seats_available == 100
     assert db_session.query(Booking).count() == 0
+
+def test_booking_missing_event_returns_404(client, db_session):
+    credentials = {"email": "lost@example.com", "password": "StrongPass123"}
+    registered = client.post("/api/auth/register", json=credentials)
+    assert registered.status_code == 201
+    login = client.post("/api/auth/login", json=credentials)
+    assert login.status_code == 200
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    response = client.post(
+        "/api/events/999999/book",
+        json={"tickets": 1},
+        headers=headers,
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Event not found"
+    assert db_session.query(Booking).count() == 0
+
+def test_booking_without_token_returns_401(client, db_session):
+    event = Event(
+        code="BOOK-007",
+        name="Members Only Event",
+        venue="City Hall",
+        category="concert",
+        starts_at=datetime.now(timezone.utc) + timedelta(days=30),
+        ticket_price=Decimal("500.00"),
+        seats_available=100,
+    )
+    db_session.add(event)
+    db_session.commit()
+    event_id = event.id
+
+    response = client.post(f"/api/events/{event_id}/book", json={"tickets": 1})
+
+    assert response.status_code == 401
+    db_session.refresh(event)
+    assert event.seats_available == 100
+    assert db_session.query(Booking).count() == 0
