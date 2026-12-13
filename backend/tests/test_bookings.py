@@ -325,3 +325,47 @@ def test_my_bookings_lists_only_own_bookings_newest_first(client, db_session):
     response_b = client.get("/api/bookings/me", headers=headers_b)
     assert response_b.status_code == 200
     assert [item["id"] for item in response_b.json()] == [b_only.id]
+
+def test_user_can_cancel_own_booking_and_seats_return(client, db_session):
+    event = Event(
+        code="CANCEL-001",
+        name="Cancellable Event",
+        venue="City Hall",
+        category="concert",
+        starts_at=datetime.now(timezone.utc) + timedelta(days=30),
+        ticket_price=Decimal("500.00"),
+        seats_available=98,  # 100 seats minus the 2 already booked
+    )
+    db_session.add(event)
+    db_session.commit()
+    event_id = event.id
+
+    credentials = {"email": "canceller@example.com", "password": "StrongPass123"}
+    registered = client.post("/api/auth/register", json=credentials)
+    assert registered.status_code == 201
+    login = client.post("/api/auth/login", json=credentials)
+    assert login.status_code == 200
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    user = db_session.query(User).filter_by(email="canceller@example.com").one()
+    booking = Booking(
+        user_id=user.id,
+        event_id=event_id,
+        tickets=2,
+        total_price=Decimal("1000.00"),
+    )
+    db_session.add(booking)
+    db_session.commit()
+    booking_id = booking.id
+
+    response = client.post(f"/api/bookings/{booking_id}/cancel", headers=headers)
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["id"] == booking_id
+    assert body["status"] == "cancelled"
+
+    db_session.refresh(booking)
+    assert booking.status == BookingStatus.CANCELLED
+    db_session.refresh(event)
+    assert event.seats_available == 100
