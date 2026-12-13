@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+import pytest
 
 from app.models import Booking, BookingStatus, Event, User
 
@@ -137,4 +138,37 @@ def test_booking_sold_out_event_returns_409(client, db_session):
     assert response.status_code == 409
     db_session.refresh(event)
     assert event.seats_available == 0
+    assert db_session.query(Booking).count() == 0
+
+@pytest.mark.parametrize("tickets", [0, -2, 1.5, "abc"])
+def test_booking_with_invalid_ticket_count_returns_422(client, db_session, tickets):
+    event = Event(
+        code="BOOK-005",
+        name="Strict Event",
+        venue="City Hall",
+        category="concert",
+        starts_at=datetime.now(timezone.utc) + timedelta(days=30),
+        ticket_price=Decimal("500.00"),
+        seats_available=10,
+    )
+    db_session.add(event)
+    db_session.commit()
+    event_id = event.id
+
+    credentials = {"email": "invalid@example.com", "password": "StrongPass123"}
+    registered = client.post("/api/auth/register", json=credentials)
+    assert registered.status_code == 201
+    login = client.post("/api/auth/login", json=credentials)
+    assert login.status_code == 200
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    response = client.post(
+        f"/api/events/{event_id}/book",
+        json={"tickets": tickets},
+        headers=headers,
+    )
+
+    assert response.status_code == 422
+    db_session.refresh(event)
+    assert event.seats_available == 10
     assert db_session.query(Booking).count() == 0
