@@ -41,7 +41,7 @@ class AddSeatsRequest(BaseModel):
     seats: int = Field(gt=0)
 
 class BookRequest(BaseModel):
-    tickets: int
+    tickets: int = Field(ge=1)
 
 
 class BookingResponse(BaseModel):
