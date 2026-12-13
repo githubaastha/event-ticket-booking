@@ -756,3 +756,34 @@ def test_regular_user_cannot_delete_event(client, db_session):
 
     assert response.status_code == 403
     assert db_session.get(Event, event_id) is not None
+
+def test_regular_user_cannot_add_seats(client, db_session):
+    event = Event(
+        code="LOCK-003",
+        name="Locked Event",
+        venue="City Hall",
+        category="concert",
+        starts_at=datetime(2030, 1, 15, 18, 30, tzinfo=timezone.utc),
+        ticket_price=Decimal("500.00"),
+        seats_available=100,
+    )
+    db_session.add(event)
+    db_session.commit()
+    event_id = event.id
+
+    credentials = {"email": "regular@example.com", "password": "StrongPass123"}
+    registered = client.post("/api/auth/register", json=credentials)
+    assert registered.status_code == 201
+    login = client.post("/api/auth/login", json=credentials)
+    assert login.status_code == 200
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    response = client.post(
+        f"/api/events/{event_id}/add-seats",
+        json={"seats": 10},
+        headers=headers,
+    )
+
+    assert response.status_code == 403
+    db_session.refresh(event)
+    assert event.seats_available == 100
