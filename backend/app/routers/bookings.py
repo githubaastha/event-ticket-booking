@@ -6,8 +6,8 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db
 from app.dependencies import get_current_user
-from app.models import Booking, Event, User
-from app.schemas import BookingResponse, BookRequest, MyBookingResponse
+from app.models import Booking, BookingStatus, Event, User
+from app.schemas import BookingResponse, BookRequest, CancelResponse, MyBookingResponse
 
 router = APIRouter(prefix="/api/events", tags=["bookings"])
 me_router = APIRouter(prefix="/api/bookings", tags=["bookings"])
@@ -85,3 +85,24 @@ def my_bookings(
         }
         for booking in bookings
     ]
+
+@me_router.post("/{booking_id}/cancel", response_model=CancelResponse)
+def cancel_booking(
+    booking_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Cancel a booking and give its tickets back to the event."""
+    booking = db.get(Booking, booking_id)
+    if booking is None:
+        raise HTTPException(status_code=404, detail="Booking not found")
+
+    booking.status = BookingStatus.CANCELLED
+    # One atomic UPDATE returns the seats, in the same transaction as the status change.
+    db.execute(
+        update(Event)
+        .where(Event.id == booking.event_id)
+        .values(seats_available=Event.seats_available + booking.tickets)
+    )
+    db.commit()
+    return {"id": booking.id, "status": booking.status}

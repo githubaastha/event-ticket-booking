@@ -59,3 +59,7 @@ class MyBookingResponse(BaseModel):
     total_price: Decimal
     booked_at: datetime
     status: BookingStatus
+
+class CancelResponse(BaseModel):
+    id: int
+    status: BookingStatus
