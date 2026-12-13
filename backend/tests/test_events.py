@@ -387,4 +387,47 @@ def test_search_events_by_price_range_is_inclusive_and_upcoming_only(client, db_
         "PRICE-MID",
     ]
 
+def test_search_events_combines_filters_with_and(client, db_session):
+    now = datetime.now(timezone.utc)
+
+    def make_event(code, category, price, starts_at):
+        return Event(
+            code=code,
+            name=f"Event {code}",
+            venue="City Hall",
+            category=category,
+            starts_at=starts_at,
+            ticket_price=Decimal(price),
+            seats_available=100,
+        )
+
+    db_session.add_all(
+        [
+            make_event("MATCH-LATER", "concert", "1000.00", now + timedelta(days=30)),
+            make_event("THEATRE-OK-PRICE", "theatre", "500.00", now + timedelta(days=3)),
+            make_event("CONCERT-PAST", "concert", "500.00", now - timedelta(days=1)),
+            make_event("MATCH-SOONER", "concert", "100.00", now + timedelta(days=10)),
+            make_event("CONCERT-PRICEY", "concert", "1000.01", now + timedelta(days=5)),
+        ]
+    )
+    db_session.commit()
+
+    credentials = {"email": "combiner@example.com", "password": "StrongPass123"}
+    registered = client.post("/api/auth/register", json=credentials)
+    assert registered.status_code == 201
+    login = client.post("/api/auth/login", json=credentials)
+    assert login.status_code == 200
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    response = client.get(
+        "/api/events/search",
+        params={"category": "concert", "min_price": 100, "max_price": 1000},
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    assert [event["code"] for event in response.json()] == [
+        "MATCH-SOONER",
+        "MATCH-LATER",
+    ]
 
