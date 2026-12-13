@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/context'
-import { validateConfirmation, validateEmail, validatePassword } from '../auth/validation'
+import { isPasswordValid } from '../auth/passwordRules'
+import { validateConfirmation, validateEmail } from '../auth/validation'
 import { AuthCard } from '../components/AuthCard'
+import { PasswordChecklist } from '../components/PasswordChecklist'
 import { TextField } from '../components/TextField'
 
 export function RegisterPage() {
@@ -14,26 +16,26 @@ export function RegisterPage() {
   const [confirmation, setConfirmation] = useState('')
   const [errors, setErrors] = useState<{
     email?: string | null
-    password?: string | null
     confirmation?: string | null
   }>({})
   const [formError, setFormError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
+  const passwordOk = isPasswordValid(password)
+
   if (status === 'authenticated') return <Navigate to="/" replace />
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (submitting) return
+    if (submitting || !passwordOk) return // the checklist already tells the user what is missing
 
     const nextErrors = {
       email: validateEmail(email),
-      password: validatePassword(password),
       confirmation: validateConfirmation(password, confirmation),
     }
     setErrors(nextErrors)
     setFormError(null)
-    if (nextErrors.email || nextErrors.password || nextErrors.confirmation) return
+    if (nextErrors.email || nextErrors.confirmation) return
 
     setSubmitting(true)
     try {
@@ -67,14 +69,16 @@ export function RegisterPage() {
           onChange={(e) => setEmail(e.target.value)}
           error={errors.email}
         />
-        <TextField
-          label="Password"
-          type="password"
-          autoComplete="new-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          error={errors.password}
-        />
+        <div>
+          <TextField
+            label="Password"
+            type="password"
+            autoComplete="new-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          <PasswordChecklist password={password} />
+        </div>
         <TextField
           label="Confirm password"
           type="password"
@@ -90,7 +94,7 @@ export function RegisterPage() {
         )}
         <button
           type="submit"
-          disabled={submitting}
+          disabled={submitting || !passwordOk}
           className="w-full rounded-lg bg-indigo-500 px-4 py-2.5 font-semibold text-white transition hover:bg-indigo-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/60 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {submitting ? 'Creating account…' : 'Create account'}
