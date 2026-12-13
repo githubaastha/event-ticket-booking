@@ -67,6 +67,11 @@ def search_events(
 ):
     """Search upcoming events. Filters are optional and added one at a time."""
     now = datetime.now(timezone.utc)
+    if min_price is not None and max_price is not None and min_price > max_price:
+        raise HTTPException(
+            status_code=422,
+            detail="min_price cannot be greater than max_price",
+        )
     query = db.query(Event).filter(Event.starts_at > now)
 
     if category is not None:
