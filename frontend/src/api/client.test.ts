@@ -68,17 +68,57 @@ describe('request', () => {
       .rejects.toMatchObject({ name: 'ApiError', status: 400, message: 'Not enough seats available' })
   })
 
-  it('joins validation messages when detail is a list (422)', async () => {
+  it('shows the first message when detail is a list (422)', async () => {
     stubFetch(
       jsonResponse(422, {
         detail: [{ msg: 'field required' }, { msg: 'value is not a valid email address' }],
       }),
     )
-    await expect(request('/api/auth/register', { method: 'POST', body: {} }))
-      .rejects.toMatchObject({
-        status: 422,
-        message: 'field required; value is not a valid email address',
-      })
+    await expect(request('/api/auth/register', { method: 'POST', body: {} })).rejects.toMatchObject({
+      status: 422,
+      message: 'field required',
+    })
+  })
+
+  it('removes the "Value error, " prefix from a validation message', async () => {
+    stubFetch(
+      jsonResponse(422, {
+        detail: [
+          {
+            loc: ['body', 'password'],
+            msg: 'Value error, Password must contain a symbol',
+            type: 'value_error',
+          },
+        ],
+      }),
+    )
+    await expect(request('/api/auth/register', { method: 'POST', body: {} })).rejects.toMatchObject({
+      status: 422,
+      message: 'Password must contain a symbol',
+    })
+  })
+
+  it('skips list items that have no usable msg', async () => {
+    stubFetch(jsonResponse(422, { detail: [{ type: 'missing' }, { msg: 'Field required' }] }))
+    await expect(request('/api/auth/register', { method: 'POST', body: {} })).rejects.toMatchObject({
+      message: 'Field required',
+    })
+  })
+
+  it('falls back to a generic message when the detail list has no usable msg', async () => {
+    stubFetch(jsonResponse(422, { detail: [] }))
+    await expect(request('/api/auth/register', { method: 'POST', body: {} })).rejects.toMatchObject({
+      status: 422,
+      message: 'Request failed (422)',
+    })
+  })
+
+  it('keeps showing a plain string detail unchanged', async () => {
+    stubFetch(jsonResponse(400, { detail: 'Value error, this one is a plain string' }))
+    await expect(request('/api/events/1/book', { method: 'POST', body: { tickets: 1 } })).rejects.toMatchObject({
+      status: 400,
+      message: 'Value error, this one is a plain string',
+    })
   })
 
   it('falls back to a generic message when the error body is not JSON', async () => {
