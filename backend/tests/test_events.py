@@ -692,3 +692,41 @@ def test_add_seats_to_missing_event_returns_404(client, admin_headers):
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Event not found"
+
+def test_regular_user_cannot_update_event(client, db_session):
+    event = Event(
+        code="LOCK-001",
+        name="Locked Event",
+        venue="City Hall",
+        category="concert",
+        starts_at=datetime(2030, 1, 15, 18, 30, tzinfo=timezone.utc),
+        ticket_price=Decimal("500.00"),
+        seats_available=100,
+    )
+    db_session.add(event)
+    db_session.commit()
+    event_id = event.id
+
+    credentials = {"email": "regular@example.com", "password": "StrongPass123"}
+    registered = client.post("/api/auth/register", json=credentials)
+    assert registered.status_code == 201
+    login = client.post("/api/auth/login", json=credentials)
+    assert login.status_code == 200
+    headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+    payload = {
+        "code": "LOCK-001",
+        "name": "Hacked Name",
+        "venue": "Town Square",
+        "category": "theatre",
+        "starts_at": "2031-02-20T19:00:00+00:00",
+        "ticket_price": "1.00",
+        "seats_available": 1,
+    }
+    response = client.put(f"/api/events/{event_id}", json=payload, headers=headers)
+
+    assert response.status_code == 403
+    db_session.refresh(event)
+    assert event.name == "Locked Event"
+    assert event.venue == "City Hall"
+    assert event.seats_available == 100
