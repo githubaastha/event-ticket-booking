@@ -415,3 +415,46 @@ def test_user_cannot_cancel_another_users_booking(client, db_session):
     assert booking.status == BookingStatus.CONFIRMED
     db_session.refresh(event)
     assert event.seats_available == 98
+
+def test_cancel_booking_after_event_started_returns_409(client, db_session):
+    credentials = {"email": "late-cancel@example.com", "password": "StrongPass123"}
+    registered = client.post("/api/auth/register", json=credentials)
+    assert registered.status_code == 201
+    login = client.post("/api/auth/login", json=credentials)
+    assert login.status_code == 200
+    token = login.json()["access_token"]
+
+    user = db_session.query(User).filter_by(email=credentials["email"]).one()
+    event = Event(
+        code="CANCEL-PAST",
+        name="Old Concert",
+        venue="City Hall",
+        category="concert",
+        starts_at=datetime(2020, 1, 15, 18, 0, tzinfo=timezone.utc),
+        ticket_price=Decimal("500.00"),
+        seats_available=98,
+    )
+    db_session.add(event)
+    db_session.commit()
+
+    booking = Booking(
+        user_id=user.id,
+        event_id=event.id,
+        tickets=2,
+        total_price=Decimal("1000.00"),
+    )
+    db_session.add(booking)
+    db_session.commit()
+
+    response = client.post(
+        f"/api/bookings/{booking.id}/cancel",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert response.status_code == 409
+    assert "started" in response.json()["detail"].lower()
+
+    db_session.refresh(booking)
+    db_session.refresh(event)
+    assert booking.status == BookingStatus.CONFIRMED
+    assert event.seats_available == 98
